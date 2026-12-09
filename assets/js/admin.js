@@ -45,6 +45,16 @@
 		}
 	} );
 
+	// Long-running batched jobs (migration): continue automatically.
+	document.addEventListener( 'DOMContentLoaded', function () {
+		var form = document.querySelector( 'form.advercio-autosubmit' );
+		if ( form ) {
+			window.setTimeout( function () {
+				form.submit();
+			}, 600 );
+		}
+	} );
+
 	// Character counters.
 	function updateCounter( input ) {
 		var limit = parseInt( input.getAttribute( 'data-limit' ), 10 );

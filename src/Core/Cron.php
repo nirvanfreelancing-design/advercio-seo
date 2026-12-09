@@ -19,6 +19,7 @@ class Cron extends AbstractModule {
 
 	const DAILY = 'advercio_seo_daily';
 	const AUDIT = 'advercio_seo_audit';
+	const LINKS = 'advercio_seo_links';
 
 	/**
 	 * Module id.
@@ -51,6 +52,9 @@ class Cron extends AbstractModule {
 		if ( ! wp_next_scheduled( self::AUDIT ) ) {
 			wp_schedule_event( time() + 2 * HOUR_IN_SECONDS, 'daily', self::AUDIT );
 		}
+		if ( ! wp_next_scheduled( self::LINKS ) ) {
+			wp_schedule_event( time() + 10 * MINUTE_IN_SECONDS, 'hourly', self::LINKS );
+		}
 	}
 
 	/**
@@ -61,6 +65,7 @@ class Cron extends AbstractModule {
 	public static function unschedule_all() {
 		wp_clear_scheduled_hook( self::DAILY );
 		wp_clear_scheduled_hook( self::AUDIT );
+		wp_clear_scheduled_hook( self::LINKS );
 	}
 
 	/**

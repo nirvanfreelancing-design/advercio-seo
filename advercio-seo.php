@@ -18,7 +18,7 @@
 defined( 'ABSPATH' ) || exit;
 
 define( 'ADVERCIO_SEO_VERSION', '0.1.0' );
-define( 'ADVERCIO_SEO_DB_VERSION', '1' );
+define( 'ADVERCIO_SEO_DB_VERSION', '2' );
 define( 'ADVERCIO_SEO_FILE', __FILE__ );
 define( 'ADVERCIO_SEO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ADVERCIO_SEO_URL', plugin_dir_url( __FILE__ ) );

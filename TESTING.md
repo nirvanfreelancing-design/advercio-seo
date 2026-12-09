@@ -6,12 +6,12 @@
 | Coding standards & PHP 7.4+ compatibility | `vendor/bin/phpcs` | WPCS 3 (WordPress-Extra, WordPress-Docs, PHPCompatibilityWP) |
 | Static analysis | `vendor/bin/phpstan analyse -c phpstan.neon.dist` | CI only (installed in the workflow) |
 | Unit tests | `vendor/bin/phpunit --testsuite unit` | No WordPress needed |
-| Integration tests | `ADVERCIO_WP_DIR=… vendor/bin/phpunit --testsuite integration` | Real WordPress + SQLite drop-in |
+| Integration tests | `ADVERCIO_WP_DIR=… vendor/bin/phpunit --testsuite integration` | Real WordPress on SQLite, MySQL or MariaDB |
 | Package | `bin/build.sh` | Checks version consistency, lints the package, verifies the ZIP |
 
 ## Integration environment
 
-`bin/setup-wp-tests.sh <dir> [wp-version]` clones WordPress core and the official SQLite Database Integration (pinned `v2.2.15`), links this plugin, installs a site at `http://example.org` with `/%postname%/` permalinks, and activates the plugin. MySQL isn't required. CI runs WordPress 6.2 on PHP 7.4 and WordPress 6.7.1 on PHP 8.2.
+`bin/setup-wp-tests.sh <dir> [wp-version]` clones WordPress core and the official SQLite Database Integration (pinned `v2.2.15`), links this plugin, installs a site at `http://example.org` with `/%postname%/` permalinks, and activates the plugin. MySQL isn't required. To use MySQL or MariaDB instead, set `DB_ENGINE=mysql` with `DB_NAME`, `DB_USER`, `DB_PASSWORD` and `DB_HOST` (the script drops existing `wp_` tables in that database). CI runs SQLite (WP 6.2/PHP 7.4, WP 6.7.1/PHP 8.2), MySQL 8.0 (WP 6.7.1/PHP 8.1) and MariaDB 10.6 (WP 6.2/PHP 7.4).
 
 ## Manual / browser checks
 
@@ -19,7 +19,6 @@ To check a running site, serve the integration install with PHP's built-in serve
 
 ## Not yet covered
 
-- MySQL/MariaDB-specific behaviour (CI uses SQLite). Run a MySQL matrix before 1.0.
 - Theme compatibility against third-party themes, and conflict testing with real Yoast and Rank Math installs. Detection is tested through the `advercio_seo_conflicting_plugins` filter.
-- Multisite network activation. The code path exists but is untested.
+- Multisite is verified by a manual script (network activation creates tables on every site, sites created later get them on first load, uninstall removes data only on sites that opted in), not by an automated test.
 - Accessibility audit with assistive technology.

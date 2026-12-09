@@ -16,4 +16,10 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and [
 - Redirect manager (301/302/307/308/410, exact/prefix/regex, query modes, chain/loop detection, CSV import/export).
 - 404 monitor, technical audit with issue lifecycle, URL inspector.
 - Admin: 19 screens, editor meta box with snippet preview, term fields.
-- CI: syntax matrix, PHPCS/WPCS, PHPCompatibility, PHPStan, unit + WordPress integration tests, security checks, ZIP packaging; manual release workflow.
+- Migration from Yoast SEO and Rank Math: dry-run preview, JSON backup download, batched import with a change journal, verification, rollback that keeps values edited after the migration; WP-CLI `migrate`, `rollback`, `backup`, `audit`, `flush-sitemaps` commands.
+- Bulk metadata editor (Content Optimization → Bulk editor).
+- Outgoing link index and opt-in broken-link checker (batched, per-host limits, backoff, `wp_safe_remote_*`).
+- Translation template `languages/advercio-seo.pot`.
+- DB version 2: `advercio_seo_migration` and `advercio_seo_links` tables.
+- Uninstall handles multisite networks per site and removes all `advercio_seo_*` options and transients when the site opted in.
+- CI: syntax matrix, PHPCS/WPCS, PHPCompatibility, PHPStan, unit + WordPress integration tests (SQLite, MySQL 8.0, MariaDB 10.6), security checks, ZIP packaging; manual release workflow.

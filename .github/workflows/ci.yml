@@ -96,6 +96,47 @@ jobs:
         env:
           ADVERCIO_WP_DIR: ${{ runner.temp }}/wp
 
+  integration-mysql:
+    name: WordPress ${{ matrix.wp }} integration (PHP ${{ matrix.php }}, ${{ matrix.db }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { php: '8.1', wp: '6.7.1', db: 'mysql:8.0' }
+          - { php: '7.4', wp: '6.2', db: 'mariadb:10.6' }
+    services:
+      database:
+        image: ${{ matrix.db }}
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wp_tests
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: wp_tests
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot || healthcheck.sh --connect"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, intl, mysqli
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - run: bin/setup-wp-tests.sh "$RUNNER_TEMP/wp" "${{ matrix.wp }}"
+        env:
+          DB_ENGINE: mysql
+          DB_NAME: wp_tests
+          DB_USER: root
+          DB_PASSWORD: root
+          DB_HOST: 127.0.0.1:3306
+      - run: vendor/bin/phpunit --testsuite integration
+        env:
+          ADVERCIO_WP_DIR: ${{ runner.temp }}/wp
+
   security:
     name: Security checks
     runs-on: ubuntu-latest

@@ -105,3 +105,9 @@ tr.is-disabled td { opacity: .55; }
 	.advercio-kv th { width: auto; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Bulk editor */
+.advercio-bulk input[type="text"],
+.advercio-bulk textarea { width: 100%; }
+.advercio-bulk td { vertical-align: top; }
+.nav-tab-wrapper { margin-bottom: 16px; }

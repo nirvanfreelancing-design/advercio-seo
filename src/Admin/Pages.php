@@ -12,6 +12,8 @@ use Advercio\SEO\Core\Conflicts;
 use Advercio\SEO\Core\Cron;
 use Advercio\SEO\Core\Logger;
 use Advercio\SEO\Core\Settings;
+use Advercio\SEO\Links\LinkMonitor;
+use Advercio\SEO\Migration\Migrator;
 use Advercio\SEO\Meta\Meta;
 use Advercio\SEO\Monitor\Auditor;
 use Advercio\SEO\Monitor\Issues;
@@ -239,13 +241,276 @@ class Pages {
 	}
 
 	/**
+	 * Bulk metadata editor: inline-edit SEO title, description, focus keyword and indexing.
+	 *
+	 * @return void
+	 */
+	private function bulk_editor() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only filters.
+		$types     = Meta::post_types();
+		$post_type = isset( $_GET['post_type'] ) ? sanitize_key( wp_unslash( $_GET['post_type'] ) ) : 'any';
+		$search    = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
+		$filter    = isset( $_GET['filter'] ) ? sanitize_key( wp_unslash( $_GET['filter'] ) ) : '';
+		// phpcs:enable
+		if ( 'any' !== $post_type && ! in_array( $post_type, $types, true ) ) {
+			$post_type = 'any';
+		}
+		$args = array(
+			'post_type'      => 'any' === $post_type ? $types : $post_type,
+			'post_status'    => array( 'publish', 'future', 'draft', 'pending', 'private' ),
+			'posts_per_page' => 20,
+			'paged'          => $this->paged(),
+			's'              => $search,
+			'orderby'        => 'date',
+			'order'          => 'DESC',
+			'no_found_rows'  => false,
+		);
+		if ( in_array( $filter, array( 'title', 'description', 'focus_keyword' ), true ) ) {
+			$args['meta_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- admin-only, paginated.
+				'relation' => 'OR',
+				array(
+					'key'     => Meta::PREFIX . $filter,
+					'compare' => 'NOT EXISTS',
+				),
+				array(
+					'key'   => Meta::PREFIX . $filter,
+					'value' => '',
+				),
+			);
+		}
+		$query = new \WP_Query( $args );
+
+		Ui::card( __( 'Bulk editor', 'advercio-seo' ), 'user' );
+		echo '<form method="get" class="advercio-toolbar"><input type="hidden" name="page" value="advercio-seo-content" /><input type="hidden" name="view" value="bulk" />';
+		echo '<select name="post_type"><option value="any">' . esc_html__( 'All types', 'advercio-seo' ) . '</option>';
+		foreach ( $this->post_type_options() as $pt => $label ) {
+			echo '<option value="' . esc_attr( $pt ) . '" ' . selected( $post_type, $pt, false ) . '>' . esc_html( $label ) . '</option>';
+		}
+		echo '</select> <select name="filter"><option value="">' . esc_html__( 'All content', 'advercio-seo' ) . '</option>';
+		foreach ( array(
+			'title'         => __( 'Missing SEO title', 'advercio-seo' ),
+			'description'   => __( 'Missing description', 'advercio-seo' ),
+			'focus_keyword' => __( 'Missing focus keyword', 'advercio-seo' ),
+		) as $k => $label ) {
+			echo '<option value="' . esc_attr( $k ) . '" ' . selected( $filter, $k, false ) . '>' . esc_html( $label ) . '</option>';
+		}
+		echo '</select> <input type="search" name="s" value="' . esc_attr( $search ) . '" placeholder="' . esc_attr__( 'Search titles', 'advercio-seo' ) . '" /> <button class="button">' . esc_html__( 'Filter', 'advercio-seo' ) . '</button></form>';
+
+		if ( ! $query->posts ) {
+			Ui::empty_state( __( 'No matching content', 'advercio-seo' ), __( 'Change the filters to see more posts.', 'advercio-seo' ) );
+			Ui::card_end();
+			return;
+		}
+		$return = http_build_query(
+			array_filter(
+				array(
+					'view'      => 'bulk',
+					'post_type' => $post_type,
+					's'         => $search,
+					'filter'    => $filter,
+					'paged'     => $this->paged(),
+				)
+			)
+		);
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="advercio_seo_bulk_save" /><input type="hidden" name="return_args" value="' . esc_attr( $return ) . '" />';
+		wp_nonce_field( 'advercio_seo_bulk_save' );
+		/* translators: %s: list of template variables */
+		$bulk_help = __( 'Only fields you change are saved. Titles support variables such as %s. Empty fields fall back to your templates.', 'advercio-seo' );
+		echo '<p class="description">' . esc_html( sprintf( $bulk_help, '%title%, %sep%, %sitename%' ) ) . '</p>';
+		echo '<table class="widefat striped advercio-table advercio-bulk"><thead><tr><th>' . esc_html__( 'Post', 'advercio-seo' ) . '</th><th>' . esc_html__( 'SEO title', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Meta description', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Focus keyword', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Indexing', 'advercio-seo' ) . '</th></tr></thead><tbody>';
+		$robots = array(
+			''        => __( 'Default', 'advercio-seo' ),
+			'index'   => 'index',
+			'noindex' => 'noindex',
+		);
+		foreach ( $query->posts as $post ) {
+			$id       = (int) $post->ID;
+			$can_edit = Capabilities::can_edit_post_seo( $id );
+			$dis      = $can_edit ? '' : ' disabled';
+			$name     = 'rows[' . $id . ']';
+			$edit     = get_edit_post_link( $id );
+			echo '<tr><td>' . ( $edit ? '<a href="' . esc_url( $edit ) . '">' : '' ) . esc_html( '' !== $post->post_title ? $post->post_title : __( '(no title)', 'advercio-seo' ) ) . ( $edit ? '</a>' : '' ) . '<br /><small>' . esc_html( $post->post_type . ' · ' . $post->post_status ) . '</small></td>';
+			foreach ( array( 'title', 'description', 'focus_keyword' ) as $field ) {
+				$val = (string) Meta::post( $id, $field );
+				echo '<td>';
+				if ( 'description' === $field ) {
+					echo '<textarea rows="2" name="' . esc_attr( $name . '[' . $field . ']' ) . '"' . esc_attr( $dis ) . '>' . esc_textarea( $val ) . '</textarea>';
+				} else {
+					echo '<input type="text" name="' . esc_attr( $name . '[' . $field . ']' ) . '" value="' . esc_attr( $val ) . '"' . esc_attr( $dis ) . ' />';
+				}
+				echo '<input type="hidden" name="' . esc_attr( $name . '[' . $field . '__orig]' ) . '" value="' . esc_attr( $val ) . '" /></td>';
+			}
+			$cur = (string) Meta::post( $id, 'robots_index' );
+			echo '<td><select name="' . esc_attr( $name . '[robots_index]' ) . '"' . esc_attr( $dis ) . '>';
+			foreach ( $robots as $v => $label ) {
+				echo '<option value="' . esc_attr( $v ) . '" ' . selected( $cur, $v, false ) . '>' . esc_html( $label ) . '</option>';
+			}
+			echo '</select><input type="hidden" name="' . esc_attr( $name . '[robots_index__orig]' ) . '" value="' . esc_attr( $cur ) . '" /></td></tr>';
+		}
+		echo '</tbody></table>';
+		submit_button( __( 'Save changes', 'advercio-seo' ) );
+		echo '</form>';
+		Ui::pagination( (int) $query->found_posts, 20, $this->paged() );
+		Ui::card_end();
+	}
+
+	/**
+	 * Migration screen: detection, dry-run preview, backup, batched run, verification, rollback.
+	 *
+	 * @return void
+	 */
+	private function migration() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view state.
+		$preview_id = isset( $_GET['preview'] ) ? sanitize_key( wp_unslash( $_GET['preview'] ) ) : '';
+		$run_id     = isset( $_GET['run'] ) ? sanitize_text_field( wp_unslash( $_GET['run'] ) ) : '';
+		// phpcs:enable
+		$backup_url = wp_nonce_url( admin_url( 'admin-post.php?action=advercio_seo_migration_backup' ), 'advercio_seo_migration_backup' );
+
+		Ui::card( __( 'Backup', 'advercio-seo' ) );
+		echo '<p>' . esc_html__( 'Download every Advercio SEO value (post and term SEO fields, redirects and settings) as JSON before importing. Other plugins’ data is never changed by Advercio SEO.', 'advercio-seo' ) . '</p>';
+		echo '<p><a class="button" href="' . esc_url( $backup_url ) . '">' . esc_html__( 'Download JSON backup', 'advercio-seo' ) . '</a></p>';
+		Ui::card_end();
+
+		// Current / selected run.
+		$run = '' !== $run_id ? Migrator::run( $run_id ) : null;
+		if ( $run ) {
+			Ui::card( __( 'Migration run', 'advercio-seo' ) . ' ' . $run_id, 'measured' );
+			echo '<table class="widefat striped"><tbody>';
+			$labels = array(
+				'posts'            => __( 'Posts with source data', 'advercio-seo' ),
+				'written'          => __( 'Values written', 'advercio-seo' ),
+				'skipped_existing' => __( 'Kept (already set in Advercio SEO)', 'advercio-seo' ),
+				'unchanged'        => __( 'Already identical', 'advercio-seo' ),
+				'terms'            => __( 'Terms with source data', 'advercio-seo' ),
+				'redirects'        => __( 'Redirects imported', 'advercio-seo' ),
+				'redirects_failed' => __( 'Redirects skipped (invalid or duplicate)', 'advercio-seo' ),
+				'notes'            => __( 'Values with unsupported variables removed', 'advercio-seo' ),
+			);
+			foreach ( $run['counts'] as $k => $v ) {
+				echo '<tr><th>' . esc_html( isset( $labels[ $k ] ) ? $labels[ $k ] : $k ) . '</th><td>' . (int) $v . '</td></tr>';
+			}
+			echo '</tbody></table>';
+			if ( 'running' === $run['status'] ) {
+				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="advercio-autosubmit"><input type="hidden" name="action" value="advercio_seo_migration_step" /><input type="hidden" name="run" value="' . esc_attr( $run_id ) . '" />';
+				wp_nonce_field( 'advercio_seo_migration_step' );
+				/* translators: %s stage */
+				echo '<p>' . esc_html( sprintf( __( 'Stage: %s. Continuing automatically…', 'advercio-seo' ), (string) $run['stage'] ) ) . '</p>';
+				submit_button( __( 'Continue migration', 'advercio-seo' ), 'primary', 'submit', false );
+				echo '</form>';
+			} else {
+				$verify = Migrator::verify( $run_id );
+				/* translators: 1: intact 2: total 3: changed */
+				echo '<p>' . esc_html( sprintf( __( 'Verification: %1$d of %2$d written values are in place; %3$d changed since.', 'advercio-seo' ), $verify['intact'], $verify['total'], $verify['changed'] ) ) . '</p>';
+			}
+			Ui::card_end();
+		}
+
+		Ui::card( __( 'Import from another SEO plugin', 'advercio-seo' ), 'measured' );
+		echo '<p>' . esc_html__( 'Start with a dry run. It reads the other plugin’s data and shows what would be imported without writing anything. Existing Advercio SEO values are kept unless you choose to overwrite them.', 'advercio-seo' ) . '</p>';
+		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Source', 'advercio-seo' ) . '</th><th></th></tr></thead><tbody>';
+		foreach ( Migrator::sources() as $id => $source ) {
+			echo '<tr><td>' . esc_html( $source->label() ) . '</td><td><a class="button" href="' . esc_url(
+				Ui::url(
+					'advanced',
+					array(
+						'tab' => 'migration',
+						'preview' => $id,
+					)
+				)
+			) . '">' . esc_html__( 'Dry run', 'advercio-seo' ) . '</a></td></tr>';
+		}
+		echo '</tbody></table>';
+		Ui::card_end();
+
+		$source = '' !== $preview_id ? Migrator::source( $preview_id ) : null;
+		if ( $source ) {
+			$p = Migrator::preview( $source, 10 );
+			/* translators: %s plugin */
+			Ui::card( sprintf( __( 'Dry run: %s', 'advercio-seo' ), $source->label() ), 'measured' );
+			if ( ! $p['posts'] && ! $p['terms'] && ! $p['redirects'] ) {
+				/* translators: %s plugin */
+				$none = __( 'No %s data was found in this site’s database.', 'advercio-seo' );
+				Ui::empty_state( __( 'Nothing to import', 'advercio-seo' ), sprintf( $none, $source->label() ) );
+			} else {
+				/* translators: 1: posts 2: with existing values 3: terms 4: redirects */
+				echo '<p>' . esc_html( sprintf( __( '%1$d post(s) with data (%2$d already have some Advercio values), %3$d term(s), %4$d redirect(s).', 'advercio-seo' ), $p['posts'], $p['posts_existing'], $p['terms'], $p['redirects'] ) ) . '</p>';
+				echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Field', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Posts with a value', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Already set in Advercio SEO', 'advercio-seo' ) . '</th></tr></thead><tbody>';
+				foreach ( $p['fields'] as $field => $c ) {
+					echo '<tr><td><code>' . esc_html( $field ) . '</code></td><td>' . (int) $c['found'] . '</td><td>' . (int) $c['existing'] . '</td></tr>';
+				}
+				echo '</tbody></table>';
+				if ( $p['notes'] ) {
+					/* translators: %d notes */
+					echo '<p class="is-warning">' . esc_html( sprintf( __( '%d value(s) use template variables Advercio SEO does not support; those variables will be removed.', 'advercio-seo' ), $p['notes'] ) ) . '</p>';
+				}
+				if ( $p['samples'] ) {
+					echo '<h3>' . esc_html__( 'Sample of converted values', 'advercio-seo' ) . '</h3><table class="widefat striped"><tbody>';
+					foreach ( $p['samples'] as $sample ) {
+						echo '<tr><th>' . esc_html( (string) $sample['title'] ) . '</th><td>';
+						foreach ( $sample['values'] as $k => $v ) {
+							echo '<code>' . esc_html( $k ) . '</code> ' . esc_html( $v ) . '<br />';
+						}
+						echo '</td></tr>';
+					}
+					echo '</tbody></table>';
+				}
+				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="advercio-form"><input type="hidden" name="action" value="advercio_seo_migration_start" /><input type="hidden" name="source" value="' . esc_attr( $source->id() ) . '" />';
+				wp_nonce_field( 'advercio_seo_migration_start' );
+				echo '<p><label><input type="checkbox" name="terms" value="1" checked /> ' . esc_html__( 'Import category and tag SEO data', 'advercio-seo' ) . '</label><br />';
+				echo '<label><input type="checkbox" name="redirects" value="1" checked /> ' . esc_html__( 'Import redirects (invalid or duplicate rules are skipped)', 'advercio-seo' ) . '</label><br />';
+				echo '<label><input type="checkbox" name="overwrite" value="1" /> ' . esc_html__( 'Overwrite values already set in Advercio SEO', 'advercio-seo' ) . '</label><br />';
+				echo '<label><input type="checkbox" name="confirm_backup" value="1" required /> ' . esc_html__( 'I have downloaded a backup', 'advercio-seo' ) . '</label></p>';
+				submit_button( __( 'Start migration', 'advercio-seo' ), 'primary', 'submit', false );
+				echo '</form>';
+				echo '<p class="description">' . esc_html__( 'After migrating, check a few posts, then deactivate the other plugin. Advercio SEO keeps its own frontend output paused while another SEO plugin is active.', 'advercio-seo' ) . '</p>';
+			}
+			Ui::card_end();
+		}
+
+		$runs = Migrator::runs();
+		Ui::card( __( 'Migration history', 'advercio-seo' ), 'measured' );
+		if ( ! $runs ) {
+			Ui::empty_state( __( 'No migrations yet', 'advercio-seo' ), __( 'Runs appear here with verification, a change journal and rollback.', 'advercio-seo' ) );
+		} else {
+			echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Run', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Source', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Status', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Values written', 'advercio-seo' ) . '</th><th></th></tr></thead><tbody>';
+			foreach ( array_slice( $runs, 0, 20, true ) as $id => $r ) {
+				echo '<tr><td><a href="' . esc_url(
+					Ui::url(
+						'advanced',
+						array(
+							'tab' => 'migration',
+							'run' => $id,
+						)
+					)
+				) . '">' . esc_html( (string) $id ) . '</a></td><td>' . esc_html( (string) $r['source'] ) . '</td><td>' . esc_html( (string) $r['status'] ) . '</td><td>' . (int) $r['counts']['written'] . ' + ' . (int) $r['counts']['redirects'] . ' ' . esc_html__( 'redirects', 'advercio-seo' ) . '</td><td class="advercio-actions">';
+				echo '<a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=advercio_seo_migration_backup&run=' . rawurlencode( (string) $id ) ), 'advercio_seo_migration_backup' ) ) . '">' . esc_html__( 'Journal (JSON)', 'advercio-seo' ) . '</a> ';
+				if ( 'rolled_back' !== $r['status'] ) {
+					echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline"><input type="hidden" name="action" value="advercio_seo_migration_rollback" /><input type="hidden" name="run" value="' . esc_attr( (string) $id ) . '" />';
+					wp_nonce_field( 'advercio_seo_migration_rollback' );
+					echo '<button class="button-link advercio-danger" data-confirm="' . esc_attr__( 'Roll back this migration? Values edited since the migration are kept.', 'advercio-seo' ) . '">' . esc_html__( 'Roll back', 'advercio-seo' ) . '</button></form>';
+				}
+				echo '</td></tr>';
+			}
+			echo '</tbody></table>';
+		}
+		Ui::card_end();
+	}
+
+	/**
 	 * Advanced settings.
 	 *
 	 * @return void
 	 */
 	public function advanced() {
-		$s = $this->settings;
+		$s   = $this->settings;
+		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		Ui::header( __( 'Settings', 'advercio-seo' ) );
+		echo '<h2 class="nav-tab-wrapper"><a class="nav-tab ' . ( 'migration' !== $tab ? 'nav-tab-active' : '' ) . '" href="' . esc_url( Ui::url( 'advanced' ) ) . '">' . esc_html__( 'General', 'advercio-seo' ) . '</a><a class="nav-tab ' . ( 'migration' === $tab ? 'nav-tab-active' : '' ) . '" href="' . esc_url( Ui::url( 'advanced', array( 'tab' => 'migration' ) ) ) . '">' . esc_html__( 'Import, backup & migration', 'advercio-seo' ) . '</a></h2>';
+		if ( 'migration' === $tab ) {
+			$this->migration();
+			Ui::footer();
+			return;
+		}
 		Ui::settings_form( 'advanced', array( 'force_output', 'delete_data_on_uninstall', 'breadcrumbs_enabled', 'audit_enabled' ) );
 		Ui::card( __( 'Compatibility', 'advercio-seo' ) );
 		$conf = Conflicts::active();
@@ -289,7 +554,14 @@ class Pages {
 	 */
 	public function content() {
 		global $wpdb;
+		$view = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( $_GET['view'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		Ui::header( __( 'Content Optimization', 'advercio-seo' ), __( 'Published content missing SEO metadata. Open a post to see its full rule-based analysis.', 'advercio-seo' ) );
+		echo '<h2 class="nav-tab-wrapper"><a class="nav-tab ' . ( 'bulk' !== $view ? 'nav-tab-active' : '' ) . '" href="' . esc_url( Ui::url( 'content' ) ) . '">' . esc_html__( 'Missing metadata', 'advercio-seo' ) . '</a><a class="nav-tab ' . ( 'bulk' === $view ? 'nav-tab-active' : '' ) . '" href="' . esc_url( Ui::url( 'content', array( 'view' => 'bulk' ) ) ) . '">' . esc_html__( 'Bulk editor', 'advercio-seo' ) . '</a></h2>';
+		if ( 'bulk' === $view ) {
+			$this->bulk_editor();
+			Ui::footer();
+			return;
+		}
 		$filter = isset( $_GET['filter'] ) ? sanitize_key( wp_unslash( $_GET['filter'] ) ) : 'description'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$fields = array(
 			'description'   => __( 'No meta description', 'advercio-seo' ),
@@ -837,10 +1109,77 @@ class Pages {
 			Ui::pagination( $result['total'], 50, $page );
 		}
 		Ui::card_end();
-		Ui::card( __( 'Outgoing broken-link scanner', 'advercio-seo' ), 'planned' );
-		echo '<p>' . esc_html__( 'Scheduled, rate-limited scanning of links inside your content is planned for Phase 7.', 'advercio-seo' ) . '</p>';
-		Ui::card_end();
+		$this->link_scanner();
 		Ui::footer();
+	}
+
+	/**
+	 * Outgoing broken-link scanner card.
+	 *
+	 * @return void
+	 */
+	private function link_scanner() {
+		$counts = LinkMonitor::counts();
+		$state  = LinkMonitor::state();
+		$on     = (bool) $this->settings->get( 'link_check_enabled' );
+		Ui::card( __( 'Broken links in your content', 'advercio-seo' ), 'measured' );
+		echo '<div class="advercio-grid advercio-grid--stats">';
+		Ui::stat( __( 'Links indexed', 'advercio-seo' ), $counts['links'] );
+		Ui::stat( __( 'Unique URLs', 'advercio-seo' ), $counts['urls'] );
+		Ui::stat( __( 'URLs checked', 'advercio-seo' ), $counts['checked'] );
+		Ui::stat( __( 'Broken URLs', 'advercio-seo' ), $counts['broken'], $counts['broken'] ? 'bad' : 'good' );
+		echo '</div>';
+		/* translators: %s date */
+		$done_text = __( 'Full index completed %s. Posts are re-indexed whenever they are saved.', 'advercio-seo' );
+		echo '<p class="description">' . esc_html(
+			$state['complete']
+				? sprintf( $done_text, $state['last_full'] ? wp_date( 'Y-m-d H:i', $state['last_full'] ) : '—' )
+				: __( 'Indexing is in progress (hourly batches).', 'advercio-seo' )
+		) . ' ' . esc_html__( 'Status codes come from HTTP requests made by this site. A link can fail here and still work for visitors (for example sites that block automated requests), so check before editing.', 'advercio-seo' ) . '</p>';
+		Ui::settings_form( '404', array( 'link_check_enabled' ) );
+		Ui::field( $this->settings, 'link_check_enabled', __( 'Check links over HTTP (up to 25 URLs per hour, 3 per host, every URL re-checked weekly)', 'advercio-seo' ), __( 'Off by default because it sends requests to the sites you link to.', 'advercio-seo' ) );
+		Ui::settings_form_end();
+		if ( current_user_can( Capabilities::RUN_AUDITS ) ) {
+			echo '<p><a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=advercio_seo_link_action&do=reindex' ), 'advercio_seo_link_action' ) ) . '">' . esc_html__( 'Re-index links now', 'advercio-seo' ) . '</a> ';
+			if ( $on ) {
+				echo '<a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=advercio_seo_link_action&do=check' ), 'advercio_seo_link_action' ) ) . '">' . esc_html__( 'Check a batch now', 'advercio-seo' ) . '</a>';
+			}
+			echo '</p>';
+		}
+		$page   = isset( $_GET['lpaged'] ) ? max( 1, absint( $_GET['lpaged'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$broken = LinkMonitor::broken( $page, 30 );
+		if ( ! $broken['items'] ) {
+			Ui::empty_state( __( 'No broken links found', 'advercio-seo' ), $on ? __( 'Checked links that fail will appear here.', 'advercio-seo' ) : __( 'Turn on link checking to test indexed links.', 'advercio-seo' ) );
+		} else {
+			echo '<table class="widefat striped advercio-table"><thead><tr><th>URL</th><th>' . esc_html__( 'Result', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Found in', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Checked', 'advercio-seo' ) . '</th><th></th></tr></thead><tbody>';
+			foreach ( $broken['items'] as $row ) {
+				$result = (int) $row['status_code'] ? 'HTTP ' . (int) $row['status_code'] : ( '' !== (string) $row['error'] ? (string) $row['error'] : __( 'No response', 'advercio-seo' ) );
+				echo '<tr><td><code>' . esc_html( (string) $row['url'] ) . '</code>' . ( (int) $row['is_internal'] ? ' <span class="advercio-badge">' . esc_html__( 'Internal', 'advercio-seo' ) . '</span>' : '' ) . '</td><td>' . esc_html( $result ) . '</td><td>';
+				$links = array();
+				foreach ( $row['posts'] as $post_id ) {
+					$edit    = get_edit_post_link( $post_id );
+					$title   = get_the_title( $post_id );
+					$links[] = $edit ? '<a href="' . esc_url( $edit ) . '">' . esc_html( '' !== $title ? $title : '#' . $post_id ) . '</a>' : esc_html( $title );
+				}
+				echo implode( ', ', $links ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
+				echo '</td><td>' . esc_html( get_date_from_gmt( (string) $row['checked_at'], 'Y-m-d H:i' ) ) . '</td><td>';
+				if ( current_user_can( Capabilities::RUN_AUDITS ) ) {
+					echo '<a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=advercio_seo_link_action&do=recheck&hash=' . rawurlencode( (string) $row['url_hash'] ) ), 'advercio_seo_link_action' ) ) . '">' . esc_html__( 'Re-check', 'advercio-seo' ) . '</a>';
+				}
+				echo '</td></tr>';
+			}
+			echo '</tbody></table>';
+			$pages = (int) ceil( $broken['total'] / 30 );
+			if ( $pages > 1 ) {
+				echo '<p>';
+				$last = min( $pages, 20 );
+				for ( $i = 1; $i <= $last; $i++ ) {
+					echo $i === $page ? '<strong>' . (int) $i . '</strong> ' : '<a href="' . esc_url( Ui::url( '404', array( 'lpaged' => $i ) ) ) . '">' . (int) $i . '</a> ';
+				}
+				echo '</p>';
+			}
+		}
+		Ui::card_end();
 	}
 
 	// ------------------------------------------------------------------
@@ -897,6 +1236,7 @@ class Pages {
 			'audit'   => array( __( 'Technical audit', 'advercio-seo' ), Cron::AUDIT, __( 'Site checks + content checks; resolves findings that disappeared.', 'advercio-seo' ) ),
 			'daily'   => array( __( 'Maintenance', 'advercio-seo' ), Cron::DAILY, __( 'Prunes the 404 log and activity log by retention settings.', 'advercio-seo' ) ),
 			'sitemap' => array( __( 'Sitemap cache refresh', 'advercio-seo' ), '', __( 'Sitemaps rebuild automatically when content changes; run to force a refresh.', 'advercio-seo' ) ),
+			'links'   => array( __( 'Link index and check', 'advercio-seo' ), Cron::LINKS, __( 'Indexes links in published content; checks them when link checking is enabled. Never edits content.', 'advercio-seo' ) ),
 		);
 		Ui::card( __( 'Jobs', 'advercio-seo' ) );
 		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Job', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Next run', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Description', 'advercio-seo' ) . '</th><th></th></tr></thead><tbody>';

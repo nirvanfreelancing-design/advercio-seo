@@ -38,7 +38,7 @@ Post meta (prefix `_advercio_seo_`): `title, description, focus_keyword, related
 
 Term meta: `title, description, canonical, robots_index`.
 
-### Tables (DB version 1)
+### Tables (DB version 2)
 
 | Table | Purpose | Key indexes |
 |---|---|---|
@@ -46,6 +46,10 @@ Term meta: `title, description, canonical, robots_index`.
 | `{prefix}advercio_seo_404` | 404 aggregation | unique `url_hash`, `last_seen`, `status` |
 | `{prefix}advercio_seo_issues` | Audit findings lifecycle | unique `issue_hash`, `(status, severity)`, `(object_type, object_id)` |
 | `{prefix}advercio_seo_log` | Activity / audit log (secrets redacted) | `created_at`, `channel` |
+| `{prefix}advercio_seo_migration` | Migration change journal: old and new value of every write, per run | `run_id`, `(object_type, object_id)` |
+| `{prefix}advercio_seo_links` | Links found in published content and their last check result (one row per post + URL) | unique `(post_id, url_hash)`, `url_hash`, `checked_at`, `status_code` |
+
+Migration runs are stored in the option `advercio_seo_migration_runs`; link index progress in `advercio_seo_links_state`.
 
 ### Schema changes
 
@@ -53,7 +57,8 @@ To change the schema, bump `ADVERCIO_SEO_DB_VERSION`, edit `Installer::create_ta
 
 | DB version | Plugin version | Change |
 |---|---|---|
-| 1 | 0.1.0 | Initial tables |
+| 1 | 0.1.0 (dev) | Initial tables |
+| 2 | 0.1.0 | `migration` and `links` tables |
 
 ## Scheduled jobs
 
@@ -61,3 +66,8 @@ To change the schema, bump `ADVERCIO_SEO_DB_VERSION`, edit `Installer::create_ta
 |---|---|---|
 | `advercio_seo_audit` | daily | `Monitor\Auditor::run()`: site checks plus up to 500 recently modified posts. Resolves findings that are no longer observed. |
 | `advercio_seo_daily` | daily | Prunes the 404 log (retention setting) and the activity log (90 days) |
+| `advercio_seo_links` | hourly | `Links\LinkMonitor::run()`: indexes 100 more posts until the site is fully indexed, then (only if `link_check_enabled`) checks up to 25 due URLs, 3 per host, skipping hosts that answered 429/503 in the last hour |
+
+## Migration safety
+
+`Migration\Migrator` reads a `Migration\Source` (Yoast, Rank Math, or one added with the `advercio_seo_migration_sources` filter). Sources only read. Each write is sanitised with `Meta::sanitize()`, skipped when Advercio already has a value (unless overwrite was chosen), and journalled with its previous value. `verify()` compares the journal with current values; `rollback()` restores previous values only where the current value still equals what the migration wrote, so edits made afterwards survive.

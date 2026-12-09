@@ -87,7 +87,8 @@ class MetaBox extends AbstractModule {
 		echo '<div class="advercio-panel is-active" data-panel="seo" role="tabpanel">';
 		echo '<div class="advercio-snippet" aria-live="polite"><div class="advercio-snippet__url"></div><div class="advercio-snippet__title"></div><div class="advercio-snippet__desc"></div><small class="advercio-snippet__note">' . esc_html__( 'Approximate preview. Search engines may rewrite titles and snippets.', 'advercio-seo' ) . '</small></div>';
 		/* translators: %s: list of template variables */
-		$this->input( 'title', __( 'SEO title', 'advercio-seo' ), (string) $v['title'], sprintf( __( 'Empty = title format from settings. Supports %s.', 'advercio-seo' ), '%title% %sitename% %sep%' ), 60 );
+		$title_help = __( 'Empty = title format from settings. Supports %s.', 'advercio-seo' );
+		$this->input( 'title', __( 'SEO title', 'advercio-seo' ), (string) $v['title'], sprintf( $title_help, '%title% %sitename% %sep%' ), 60 );
 		$this->textarea( 'description', __( 'Meta description', 'advercio-seo' ), (string) $v['description'], 160 );
 		$this->input( 'focus_keyword', __( 'Focus keyword', 'advercio-seo' ), (string) $v['focus_keyword'], __( 'Hindi, English or mixed keywords are supported.', 'advercio-seo' ) );
 		$this->input( 'related_keywords', __( 'Related keywords (comma separated)', 'advercio-seo' ), (string) $v['related_keywords'] );

@@ -110,6 +110,10 @@ final class Plugin {
 		 *
 		 * @param Plugin $plugin Plugin instance.
 		 */
+		if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( '\\WP_CLI' ) ) {
+			\WP_CLI::add_command( 'advercio-seo', Cli\Command::class );
+		}
+
 		do_action( 'advercio_seo_loaded', $this );
 	}
 
@@ -141,6 +145,7 @@ final class Plugin {
 			Monitor\NotFoundMonitor::class,
 			Rest\RestApi::class,
 			Newsroom\Newsroom::class,
+			Links\LinkMonitor::class,
 		);
 		if ( is_admin() ) {
 			$classes[] = Admin\Admin::class;

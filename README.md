@@ -25,9 +25,13 @@ SEO intelligence, newsroom growth and technical monitoring platform for WordPres
 | Newsroom | NewsArticle schema, News sitemap, editorial checklist with each item labelled *Google documentation* or *Best practice*, duplicate-headline detection, update history, correction notes, freshness view |
 | Redirects | 301/302/307/308/410; exact, prefix and regex matching; query-string modes; chain and loop detection; CSV import/export with formula-injection protection; hit counts; open-redirect protection for regex captures |
 | Monitoring | 404 log with aggregated hits and rate limiting; daily technical audit (site and content checks) with severity, suggested fix and open/resolved/ignored lifecycle; live URL inspector with schema validation |
+| Migration | Import from **Yoast SEO** and **Rank Math** (post and term fields, template variables, robots, schema type, focus keywords, redirects). Dry-run preview, JSON backup, batched runs with a change journal, verification and rollback that keeps later edits. The other plugin's data is never changed. Also available as `wp advercio-seo migrate`. |
+| Bulk editor | Inline editing of SEO title, description, focus keyword and indexing for many posts at once, with per-post permission checks; only changed fields are saved |
+| Broken links | Index of links in published content (updated on save), opt-in HTTP checking that is batched, rate-limited per host and backs off from throttling hosts; never edits content |
+| WP-CLI | `wp advercio-seo migrate | rollback | backup | audit | flush-sitemaps` |
 | Admin | 19-screen dashboard, Organic Growth Command Center, automation center, activity log, roles (incl. **SEO Manager**), granular capabilities |
 
-Planned work (Search Console/GA4, AI providers, keyword data, internal linking, migration and more) is listed in [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
+Planned work (Search Console/GA4, AI providers, keyword data, internal linking suggestions and more) is listed in [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
 
 ## Install
 
@@ -41,7 +45,7 @@ Requirements: WordPress 6.2+ and PHP 7.4+ (tested on 7.4–8.3).
 composer install
 vendor/bin/phpunit --testsuite unit
 vendor/bin/phpcs
-bin/setup-wp-tests.sh /tmp/advercio-wp      # real WordPress + SQLite
+bin/setup-wp-tests.sh /tmp/advercio-wp      # real WordPress + SQLite (DB_ENGINE=mysql for MySQL/MariaDB)
 ADVERCIO_WP_DIR=/tmp/advercio-wp vendor/bin/phpunit --testsuite integration
 bin/build.sh                                 # dist/advercio-seo.zip
 ```

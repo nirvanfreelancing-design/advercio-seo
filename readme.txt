@@ -1,6 +1,6 @@
 === Advercio SEO ===
 Contributors: advercio
-Tags: seo, schema, sitemap, news sitemap, redirects
+Tags: seo, schema, news sitemap, redirects, hindi
 Requires at least: 6.2
 Tested up to: 6.7
 Requires PHP: 7.4
@@ -8,15 +8,52 @@ Stable tag: 0.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-SEO intelligence, newsroom optimization and technical monitoring for publishers, with first-class Hindi support.
+SEO, newsroom optimization and technical monitoring for publishers, with first-class Hindi support.
 
 == Description ==
 
-Advercio SEO provides metadata, canonical and robots control, Open Graph and Twitter cards, a connected JSON-LD schema graph (Article / NewsArticle / BlogPosting), XML + image + Google News sitemaps, a redirect manager with chain/loop detection, 404 monitoring, scheduled technical audits and a rule-based, Unicode-aware content analysis for Hindi, English and mixed text.
+Advercio SEO provides:
 
-Advercio SEO never fabricates metrics. Every figure is labelled as measured, rule-based, user-provided or AI-generated; features needing external data show a clear "not connected" state.
+* Titles, meta descriptions, canonical URLs, index/follow controls, Open Graph and Twitter/X cards.
+* One connected JSON-LD schema graph (Organization, WebSite, WebPage, BreadcrumbList, Article / NewsArticle / BlogPosting).
+* XML sitemaps with images, and a Google News sitemap.
+* A redirect manager (301, 302, 307, 308, 410; exact, prefix and regex) with chain and loop detection and CSV import/export.
+* A 404 log, a daily technical audit, a URL inspector and a broken-link checker for links in your content.
+* Rule-based, Unicode-aware content analysis for Hindi, English and mixed text.
+* Newsroom tools: editorial checklist, duplicate headlines, update history and correction notes.
+* A bulk metadata editor.
+* Migration from Yoast SEO and Rank Math with preview, backup, verification and rollback.
+* WP-CLI commands.
+
+Advercio SEO never fabricates metrics. Every figure is labelled as measured, rule-based, user-provided or AI-generated. Features that need external data show a clear "not connected" state. It does not guarantee rankings, indexing or Google Discover placement.
+
+== Installation ==
+
+1. Upload the plugin ZIP in Plugins → Add New → Upload Plugin, then activate it.
+2. Open Advercio SEO → SEO Settings to set your title format and organization details.
+3. Coming from Yoast SEO or Rank Math? Go to Advercio SEO → Settings → Import, backup & migration, run a dry run, download a backup, then migrate. Deactivate the old plugin when you are happy with the result.
+
+While another SEO plugin is active, Advercio SEO pauses its frontend output (titles, meta tags, schema, sitemaps) so nothing is duplicated.
+
+== Frequently Asked Questions ==
+
+= Does the migration change my Yoast or Rank Math data? =
+
+No. It only reads that data. Values already set in Advercio SEO are kept unless you choose to overwrite them, and every run can be rolled back.
+
+= Does Advercio SEO contact external services? =
+
+Only when you turn it on. The broken-link checker is off by default; when enabled it sends HEAD/GET requests to the URLs linked from your published content. The URL inspector requests pages on your own site only. No data is sent to Advercio.
+
+= Is my data deleted when I uninstall? =
+
+Only if you enable "Delete all Advercio SEO data when the plugin is uninstalled" in Settings. On multisite this choice is per site.
+
+== Privacy ==
+
+Advercio SEO stores 404 request data (URL, referrer, user agent; no IP addresses) for the retention period you choose, and an activity log of administrative actions with secrets redacted. It sets no cookies on the frontend.
 
 == Changelog ==
 
 = 0.1.0 =
-* Initial development release. See CHANGELOG.md.
+* Initial release. See CHANGELOG.md for details.

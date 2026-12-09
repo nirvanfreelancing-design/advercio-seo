@@ -29,6 +29,8 @@ class Installer {
 			'not_found' => $wpdb->prefix . 'advercio_seo_404',
 			'issues'    => $wpdb->prefix . 'advercio_seo_issues',
 			'log'       => $wpdb->prefix . 'advercio_seo_log',
+			'migration' => $wpdb->prefix . 'advercio_seo_migration',
+			'links'     => $wpdb->prefix . 'advercio_seo_links',
 		);
 	}
 
@@ -186,6 +188,37 @@ class Installer {
 			PRIMARY KEY  (id),
 			KEY created_at (created_at),
 			KEY channel (channel)
+		) $charset;";
+
+		$sql[] = "CREATE TABLE {$t['migration']} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			run_id varchar(40) NOT NULL,
+			object_type varchar(10) NOT NULL DEFAULT 'post',
+			object_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			field varchar(64) NOT NULL DEFAULT '',
+			old_value longtext NULL,
+			new_value longtext NULL,
+			created_at datetime NOT NULL,
+			PRIMARY KEY  (id),
+			KEY run_id (run_id),
+			KEY object (object_type,object_id)
+		) $charset;";
+
+		$sql[] = "CREATE TABLE {$t['links']} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			post_id bigint(20) unsigned NOT NULL,
+			url_hash char(32) NOT NULL,
+			url text NOT NULL,
+			host varchar(191) NOT NULL DEFAULT '',
+			is_internal tinyint(1) unsigned NOT NULL DEFAULT 0,
+			status_code smallint(5) unsigned NOT NULL DEFAULT 0,
+			error varchar(255) NOT NULL DEFAULT '',
+			checked_at datetime NULL DEFAULT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY post_url (post_id,url_hash),
+			KEY url_hash (url_hash),
+			KEY checked_at (checked_at),
+			KEY status_code (status_code)
 		) $charset;";
 
 		foreach ( $sql as $statement ) {

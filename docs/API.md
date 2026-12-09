@@ -20,7 +20,7 @@ Post and term SEO meta are also exposed through the core REST API (`meta._adverc
 ## Actions
 
 - `advercio_seo_loaded( Plugin $plugin )`: after modules are registered.
-- `advercio_seo_audit`, `advercio_seo_daily`: cron hooks.
+- `advercio_seo_audit`, `advercio_seo_daily`, `advercio_seo_links`: cron hooks.
 
 ## Filters
 
@@ -37,3 +37,14 @@ Post and term SEO meta are also exposed through the core REST API (`meta._adverc
 | `advercio_seo_sitemap_post_urls` | `array $urls, string $type, int $page` |
 | `advercio_seo_conflicting_plugins` | `string[]` detected plugin labels |
 | `advercio_seo_frontend_output` | `bool` |
+| `advercio_seo_migration_sources` | `array<string, Migration\Source>` keyed by id |
+
+## WP-CLI
+
+| Command | Description |
+|---|---|
+| `wp advercio-seo migrate <yoast\|rankmath> [--dry-run] [--overwrite] [--skip-terms] [--skip-redirects] [--batch=<n>] [--yes]` | Preview or run a migration. Prints the run id. |
+| `wp advercio-seo rollback <run-id> [--yes]` | Roll back a run; values edited since the run are kept. |
+| `wp advercio-seo backup <file>` | Write a JSON backup of all Advercio SEO data. |
+| `wp advercio-seo audit` | Run the technical audit now. |
+| `wp advercio-seo flush-sitemaps` | Clear the sitemap cache. |

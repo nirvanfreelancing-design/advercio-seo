@@ -5,10 +5,11 @@ _Last updated: 2026-12-09_
 | Item | Value |
 |---|---|
 | Current version | `0.1.0` (plugin header, `ADVERCIO_SEO_VERSION`, readme Stable tag, CHANGELOG) |
-| DB version | `1` |
+| DB version | `2` |
 | Current branch | `claude/confident-heisenberg-vdbvc7` (the cloud session branch; see "GitHub repository status") |
-| Latest feature commit | `e2cb2eb` feat: initialize Advercio SEO foundation and core SEO engine (0.1.0) |
-| Current phase | Phase 1 ✅, Phase 2 ✅. Phases 3, 4, 7 and 8 partially done (see DEVELOPMENT_PLAN.md). |
+| Latest feature commit | see `git log` (migration, bulk editor, link checker, release hardening) |
+| Current phase | Phases 1–3 ✅. Phases 4, 5, 7, 8, 9 and 10 partial; Phase 6 not started (see DEVELOPMENT_PLAN.md). |
+| Release readiness | 0.1.0 is release-ready as a code package (all checks below pass). Publishing needs the owner's go-ahead: create `main`, merge, then run the release workflow. |
 
 ## GitHub repository status
 
@@ -29,29 +30,35 @@ _Last updated: 2026-12-09_
 - Redirect manager, 404 monitor, technical audit and issue lifecycle.
 - 19 admin screens (real data or honest "not connected/planned" states), meta box, term fields.
 - CI, packaging (`bin/build.sh`), release workflow, documentation set.
+- Migration from Yoast SEO and Rank Math: dry run, JSON backup, batched journalled import, verification, rollback that keeps later edits; WP-CLI commands.
+- Bulk metadata editor with per-post permission checks.
+- Outgoing link index and opt-in broken-link checker.
+- MySQL 8.0 and MariaDB 10.6 CI jobs; multisite activation/uninstall verified; translation template; Dependabot for Actions and Composer; readme.txt with FAQ and privacy notes.
 
 ## Tests executed (this session, Linux, PHP 8.3)
 
 | Test | Result |
 |---|---|
-| PHP lint (all files) | ✅ pass |
+| PHP lint (all files), JS syntax | ✅ pass |
 | PHPCS (WordPress-Extra, Docs, PHPCompatibilityWP 7.4+) | ✅ 0 errors, 0 warnings |
-| Security sniffs and dangerous-function grep, `composer audit` | ✅ pass, no advisories |
-| PHPUnit unit suite | ✅ 35 tests, 103 assertions |
-| PHPUnit integration suite: real WordPress 6.7.1 + SQLite | ✅ 25 tests, 105 assertions |
-| HTTP checks on a live server (`php -S`): sitemap index, post sitemap with images, news sitemap, robots.txt, 301 redirect, `/wp-sitemap.xml` 301, 404 logging, head tags and JSON-LD on a Hindi post | ✅ |
-| Browser (Playwright/Chromium): login, all 19 admin screens with no PHP notices, audit run, URL inspector, settings save, block-editor meta box with live Hindi analysis | ✅ |
-| Package build: version consistency, ZIP integrity, no dev files | ✅ |
-| PHPStan level 5 (phar cloned from Git) | ✅ no errors |
-| PHP 7.4 / WordPress 6.2 runtime | ⏳ CI only |
-| GitHub Actions | See the latest run on the branch |
+| PHPStan level 5 | ✅ no errors |
+| PHPUnit unit suite | ✅ 44 tests, 131 assertions |
+| PHPUnit integration suite on WordPress 6.7.1 + SQLite | ✅ 33 tests, 161 assertions |
+| PHPUnit integration suite on WordPress 6.7.1 + MariaDB 10.11 (local) | ✅ 33 tests, 161 assertions |
+| Multisite (MariaDB, manual script): network activation creates all 6 tables on every site, a site created later gets them on first load, uninstall drops data only on the site that opted in and keeps the other site's data | ✅ |
+| WP-CLI 3.0.1: `migrate --dry-run`, `migrate --yes`, `rollback`, `backup`, `audit`, `flush-sitemaps` | ✅ |
+| Browser (Playwright/Chromium): all 19 screens with no PHP notices; migration dry run → start → verification → rollback; backup download; bulk edit with Hindi text saved; link re-index, enabling checks, batch check, broken-link list | ✅ |
+| Package build (version consistency, ZIP contents) | ✅ |
+| Earlier session: live HTTP checks of sitemaps, robots.txt, redirects, 404 logging, head tags and JSON-LD | ✅ (unchanged code paths) |
+| PHP 7.4 / WordPress 6.2, MySQL 8.0 in CI | ⏳ see the latest GitHub Actions run |
 
-Bugs found and fixed by these tests: sitemap cache not invalidated within the same second; relative image URLs in the image sitemap; `/wp-sitemap.xml` returning 404; paragraphs merged in auto descriptions; textdomain loaded too early (WP 6.7 notice); placeholder corruption in help text; block-editor snippet preview missing the post title.
+Bugs found by these tests in this round: phpcbf rewrote `%sep%`/`%sitename%` placeholders in new help text again (fixed by passing variables through `sprintf`); WP-CLI rejected `--yes` until it was declared in the command docs; translator comments missing on three strings.
 
 ## Known issues / limitations
 
-- Integration tests run on SQLite. MySQL/MariaDB still needs to be tested (Phase 10).
-- Not yet tested: multisite network activation, third-party theme matrix, real Yoast/Rank Math coexistence.
+- Migration is tested with seeded Yoast/Rank Math meta, options and tables in their documented formats, not with the real plugins installed. Yoast Premium redirects are read from `wpseo-premium-redirects-base`; Rank Math redirects from `{prefix}rank_math_redirections`.
+- Template variables without an Advercio equivalent (for example `%%primary_category%%`, custom fields) are removed during migration and counted in the preview.
+- Not yet tested: third-party theme matrix, real Yoast/Rank Math coexistence, very large sites (100k+ posts) for migration and link indexing speed.
 - The meta box is a classic meta box (works in the block editor); a native block-editor sidebar panel is a later enhancement.
 - Search Console, GA4, AI and keyword providers aren't implemented. Their screens say so explicitly.
 
@@ -61,4 +68,4 @@ See DEVELOPMENT_PLAN.md → "Next tasks".
 
 ## Exact next action
 
-Start **Phase 9 migration**: add `src/Migration/` with a `Source` interface plus `YoastSource` and `RankMathSource`, field mapping to `_advercio_seo_*`, a dry-run preview screen under Settings, a JSON backup export, batched migration via an admin-post handler, verification counts and rollback from the backup. Then add integration tests that seed Yoast/Rank Math meta.
+Owner decisions first (see "GitHub repository status"): make the repository private if wanted, approve creating `develop` and `main`, then merge and run the release workflow for `v0.1.0`. Development then continues with Phase 6 (Search Console OAuth), per DEVELOPMENT_PLAN.md → "Next tasks".

@@ -12,6 +12,9 @@ use Advercio\SEO\Core\Capabilities;
 use Advercio\SEO\Core\Conflicts;
 use Advercio\SEO\Core\Cron;
 use Advercio\SEO\Core\Logger;
+use Advercio\SEO\Links\LinkMonitor;
+use Advercio\SEO\Meta\Meta;
+use Advercio\SEO\Migration\Migrator;
 use Advercio\SEO\Monitor\Auditor;
 use Advercio\SEO\Monitor\Issues;
 use Advercio\SEO\Monitor\NotFoundMonitor;
@@ -63,6 +66,12 @@ class Admin extends AbstractModule {
 			'issue_action'    => 'handle_issue_action',
 			'run_audit'       => 'handle_run_audit',
 			'run_job'         => 'handle_run_job',
+			'bulk_save'       => 'handle_bulk_save',
+			'migration_start' => 'handle_migration_start',
+			'migration_step'  => 'handle_migration_step',
+			'migration_rollback' => 'handle_migration_rollback',
+			'migration_backup' => 'handle_migration_backup',
+			'link_action'     => 'handle_link_action',
 		);
 		foreach ( $actions as $action => $method ) {
 			add_action( 'admin_post_advercio_seo_' . $action, array( $this, $method ) );
@@ -418,9 +427,207 @@ class Admin extends AbstractModule {
 			Sitemaps::invalidate();
 		} elseif ( 'audit' === $job ) {
 			$cron->run_audit();
+		} elseif ( 'links' === $job ) {
+			( new LinkMonitor( $this->settings ) )->run();
 		}
 		Logger::log( 'info', 'automation', 'Job run manually', array( 'job' => $job ) );
 		$this->back( 'automation', __( 'Job executed.', 'advercio-seo' ) );
+	}
+
+	/**
+	 * Bulk metadata editor save. Only rows whose values changed are written.
+	 *
+	 * @return void
+	 */
+	public function handle_bulk_save() {
+		$this->guard( Capabilities::EDIT_META, 'advercio_seo_bulk_save' );
+		$rows    = isset( $_POST['rows'] ) && is_array( $_POST['rows'] ) ? wp_unslash( $_POST['rows'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each value sanitised by Meta::sanitize().
+		$return  = isset( $_POST['return_args'] ) ? (string) wp_unslash( $_POST['return_args'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- parsed + whitelisted below.
+		$fields  = Meta::post_fields();
+		$allowed = array( 'title', 'description', 'focus_keyword', 'robots_index' );
+		$saved   = 0;
+		$denied  = 0;
+		foreach ( array_slice( $rows, 0, 200, true ) as $post_id => $values ) {
+			$post_id = absint( $post_id );
+			if ( ! $post_id || ! is_array( $values ) ) {
+				continue;
+			}
+			if ( ! Capabilities::can_edit_post_seo( $post_id ) ) {
+				++$denied;
+				continue;
+			}
+			$changed = false;
+			foreach ( $allowed as $field ) {
+				if ( ! isset( $values[ $field ], $values[ $field . '__orig' ] ) || (string) $values[ $field ] === (string) $values[ $field . '__orig' ] ) {
+					continue;
+				}
+				$value = Meta::sanitize( $fields[ $field ][1], $values[ $field ] );
+				if ( '' === $value ) {
+					delete_post_meta( $post_id, Meta::PREFIX . $field );
+				} else {
+					update_post_meta( $post_id, Meta::PREFIX . $field, wp_slash( $value ) );
+				}
+				$changed = true;
+			}
+			if ( $changed ) {
+				++$saved;
+			}
+		}
+		if ( $saved ) {
+			Logger::log( 'audit', 'bulk-editor', 'Bulk metadata saved', array( 'posts' => $saved ) );
+		}
+		parse_str( $return, $args );
+		$args = array_intersect_key( (array) $args, array_flip( array( 'view', 'post_type', 's', 'filter', 'paged' ) ) );
+		$args = array_map( 'sanitize_text_field', array_map( 'strval', $args ) );
+		/* translators: 1: saved 2: denied */
+		$msg = sprintf( __( 'Updated %1$d post(s). %2$d skipped (no permission).', 'advercio-seo' ), $saved, $denied );
+		$this->back( 'content', $msg, $denied ? 'warning' : 'success', $args );
+	}
+
+	/**
+	 * Start a migration run.
+	 *
+	 * @return void
+	 */
+	public function handle_migration_start() {
+		$this->guard( Capabilities::MANAGE_SETTINGS, 'advercio_seo_migration_start' );
+		$source = isset( $_POST['source'] ) ? sanitize_key( wp_unslash( $_POST['source'] ) ) : '';
+		if ( empty( $_POST['confirm_backup'] ) ) {
+			$this->back(
+				'advanced',
+				__( 'Please confirm that you have downloaded a backup first.', 'advercio-seo' ),
+				'error',
+				array(
+					'tab' => 'migration',
+					'preview' => $source,
+				)
+			);
+		}
+		$run = Migrator::start(
+			$source,
+			array(
+				'overwrite' => ! empty( $_POST['overwrite'] ),
+				'terms'     => ! empty( $_POST['terms'] ),
+				'redirects' => ! empty( $_POST['redirects'] ),
+			)
+		);
+		if ( is_wp_error( $run ) ) {
+			$this->back( 'advanced', $run->get_error_message(), 'error', array( 'tab' => 'migration' ) );
+		}
+		$this->migration_continue( (string) $run );
+	}
+
+	/**
+	 * Continue a migration run.
+	 *
+	 * @return void
+	 */
+	public function handle_migration_step() {
+		$this->guard( Capabilities::MANAGE_SETTINGS, 'advercio_seo_migration_step' );
+		$this->migration_continue( isset( $_POST['run'] ) ? sanitize_text_field( wp_unslash( $_POST['run'] ) ) : '' );
+	}
+
+	/**
+	 * Process batches for ~15 seconds, then return to the screen.
+	 *
+	 * @param string $run Run id.
+	 * @return void
+	 */
+	private function migration_continue( $run ) {
+		$deadline = microtime( true ) + 15;
+		do {
+			$state = Migrator::step( $run, 100 );
+		} while ( is_array( $state ) && 'running' === $state['status'] && microtime( true ) < $deadline );
+		if ( is_wp_error( $state ) ) {
+			$this->back( 'advanced', $state->get_error_message(), 'error', array( 'tab' => 'migration' ) );
+		}
+		$done = 'running' !== $state['status'];
+		$this->back(
+			'advanced',
+			$done ? __( 'Migration complete. Review the verification below.', 'advercio-seo' ) : __( 'Migration in progress…', 'advercio-seo' ),
+			'success',
+			array(
+				'tab' => 'migration',
+				'run' => $run,
+			)
+		);
+	}
+
+	/**
+	 * Roll back a run.
+	 *
+	 * @return void
+	 */
+	public function handle_migration_rollback() {
+		$this->guard( Capabilities::MANAGE_SETTINGS, 'advercio_seo_migration_rollback' );
+		$run = isset( $_POST['run'] ) ? sanitize_text_field( wp_unslash( $_POST['run'] ) ) : '';
+		$res = Migrator::rollback( $run );
+		if ( is_wp_error( $res ) ) {
+			$this->back( 'advanced', $res->get_error_message(), 'error', array( 'tab' => 'migration' ) );
+		}
+		/* translators: 1: restored 2: kept */
+		$this->back( 'advanced', sprintf( __( 'Rolled back: %1$d value(s) restored, %2$d kept because they were edited after the migration.', 'advercio-seo' ), $res['restored'], $res['skipped'] ), 'success', array( 'tab' => 'migration' ) );
+	}
+
+	/**
+	 * Download a JSON backup (all data, or one run's journal).
+	 *
+	 * @return void
+	 */
+	public function handle_migration_backup() {
+		$this->guard( Capabilities::MANAGE_SETTINGS, 'advercio_seo_migration_backup' );
+		$run  = isset( $_GET['run'] ) ? sanitize_text_field( wp_unslash( $_GET['run'] ) ) : '';
+		$data = '' !== $run ? array(
+			'run'     => Migrator::run( $run ),
+			'journal' => Migrator::journal_rows( $run ),
+		) : Migrator::backup();
+		Logger::log( 'audit', 'migration', 'Backup downloaded', array( 'run' => $run ) );
+		nocache_headers();
+		header( 'Content-Type: application/json; charset=UTF-8' );
+		header( 'Content-Disposition: attachment; filename="advercio-seo-' . ( '' !== $run ? 'journal-' . sanitize_file_name( $run ) : 'backup' ) . '-' . gmdate( 'Y-m-d-His' ) . '.json"' );
+		echo wp_json_encode( $data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON download.
+		exit;
+	}
+
+	/**
+	 * Link scanner actions.
+	 *
+	 * @return void
+	 */
+	public function handle_link_action() {
+		$this->guard( Capabilities::RUN_AUDITS, 'advercio_seo_link_action' );
+		$do = isset( $_GET['do'] ) ? sanitize_key( wp_unslash( $_GET['do'] ) ) : '';
+		if ( 'reindex' === $do ) {
+			LinkMonitor::reset_index();
+			$n = 0;
+			$deadline = microtime( true ) + 15;
+			do {
+				$batch = LinkMonitor::index_batch( 100 );
+				$n    += $batch;
+			} while ( $batch > 0 && ! LinkMonitor::state()['complete'] && microtime( true ) < $deadline );
+			/* translators: %d posts */
+			$this->back( '404', sprintf( __( 'Indexed links in %d post(s). Remaining posts are indexed hourly.', 'advercio-seo' ), $n ) );
+		}
+		if ( 'check' === $do ) {
+			if ( ! $this->settings->get( 'link_check_enabled' ) ) {
+				$this->back( '404', __( 'Link checking is turned off.', 'advercio-seo' ), 'warning' );
+			}
+			$checked = 0;
+			Cron::with_lock(
+				'links',
+				function () use ( &$checked ) {
+					$checked = LinkMonitor::check_batch( 15, 3 );
+				},
+				300
+			);
+			/* translators: %d urls */
+			$this->back( '404', sprintf( __( 'Checked %d URL(s).', 'advercio-seo' ), $checked ) );
+		}
+		if ( 'recheck' === $do ) {
+			LinkMonitor::recheck( isset( $_GET['hash'] ) ? sanitize_key( wp_unslash( $_GET['hash'] ) ) : '' );
+			$this->back( '404', __( 'URL queued for re-checking.', 'advercio-seo' ) );
+		}
+		$this->back( '404', __( 'Unknown action.', 'advercio-seo' ), 'error' );
 	}
 	// phpcs:enable
 }
