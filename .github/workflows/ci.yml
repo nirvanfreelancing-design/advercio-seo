@@ -170,7 +170,7 @@ jobs:
         run: |
           unzip -l dist/advercio-seo.zip | grep -q 'advercio-seo/advercio-seo.php'
           ! unzip -l dist/advercio-seo.zip | grep -E 'advercio-seo/(tests|vendor|bin|docs|\.github)/'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: advercio-seo
           path: |
