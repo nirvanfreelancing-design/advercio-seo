@@ -1,0 +1,122 @@
+<?php
+/**
+ * Scheduled jobs with locking.
+ *
+ * @package Advercio\SEO
+ */
+
+namespace Advercio\SEO\Core;
+
+use Advercio\SEO\Monitor\Auditor;
+use Advercio\SEO\Monitor\NotFoundMonitor;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Registers WP-Cron events. Heavy work never runs on frontend requests.
+ */
+class Cron extends AbstractModule {
+
+	const DAILY = 'advercio_seo_daily';
+	const AUDIT = 'advercio_seo_audit';
+
+	/**
+	 * Module id.
+	 *
+	 * @return string
+	 */
+	public function id() {
+		return 'cron';
+	}
+
+	/**
+	 * Hooks.
+	 *
+	 * @return void
+	 */
+	public function register() {
+		add_action( self::DAILY, array( $this, 'run_daily' ) );
+		add_action( self::AUDIT, array( $this, 'run_audit' ) );
+	}
+
+	/**
+	 * Schedule events.
+	 *
+	 * @return void
+	 */
+	public static function schedule_all() {
+		if ( ! wp_next_scheduled( self::DAILY ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::DAILY );
+		}
+		if ( ! wp_next_scheduled( self::AUDIT ) ) {
+			wp_schedule_event( time() + 2 * HOUR_IN_SECONDS, 'daily', self::AUDIT );
+		}
+	}
+
+	/**
+	 * Unschedule events.
+	 *
+	 * @return void
+	 */
+	public static function unschedule_all() {
+		wp_clear_scheduled_hook( self::DAILY );
+		wp_clear_scheduled_hook( self::AUDIT );
+	}
+
+	/**
+	 * Daily maintenance.
+	 *
+	 * @return void
+	 */
+	public function run_daily() {
+		self::with_lock(
+			'daily',
+			function () {
+				NotFoundMonitor::prune( (int) $this->settings->get( 'log_404_retention_days', 30 ) );
+				Logger::prune( 90 );
+			}
+		);
+	}
+
+	/**
+	 * Scheduled technical audit.
+	 *
+	 * @return void
+	 */
+	public function run_audit() {
+		if ( ! $this->settings->get( 'audit_enabled' ) ) {
+			return;
+		}
+		self::with_lock(
+			'audit',
+			function () {
+				$result = ( new Auditor( $this->settings ) )->run();
+				Logger::log( 'info', 'audit', 'Scheduled audit completed', $result );
+			}
+		);
+	}
+
+	/**
+	 * Run a callback holding a lock so overlapping executions are skipped.
+	 *
+	 * @param string   $name     Lock name.
+	 * @param callable $callback Callback.
+	 * @param int      $ttl      Lock TTL seconds.
+	 * @return bool Whether the callback ran.
+	 */
+	public static function with_lock( $name, callable $callback, $ttl = 900 ) {
+		$key = 'advercio_seo_lock_' . sanitize_key( $name );
+		if ( get_transient( $key ) ) {
+			return false;
+		}
+		set_transient( $key, time(), $ttl );
+		try {
+			$callback();
+		} catch ( \Throwable $e ) {
+			Logger::log( 'error', 'cron', 'Job failed: ' . $name, array( 'error' => $e->getMessage() ) );
+		} finally {
+			delete_transient( $key );
+		}
+		return true;
+	}
+}

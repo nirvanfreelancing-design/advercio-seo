@@ -1,0 +1,51 @@
+name: Release
+
+# Manual, approval-gated release (configure required reviewers on the
+# "production" environment). Never overwrites an existing tag or release.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (e.g. 0.1.0). Must match plugin header, constant and readme.'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: production
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, intl, pdo_sqlite
+          coverage: none
+      - name: Refuse existing tag
+        run: |
+          if git rev-parse "v${{ inputs.version }}" >/dev/null 2>&1; then
+            echo "Tag v${{ inputs.version }} already exists" >&2; exit 1
+          fi
+      - run: composer install --no-interaction --no-progress
+      - run: vendor/bin/phpcs
+      - run: vendor/bin/phpunit --testsuite unit
+      - run: bin/setup-wp-tests.sh "$RUNNER_TEMP/wp"
+      - run: vendor/bin/phpunit --testsuite integration
+        env:
+          ADVERCIO_WP_DIR: ${{ runner.temp }}/wp
+      - run: bin/build.sh
+        env:
+          EXPECTED_VERSION: ${{ inputs.version }}
+      - name: Extract release notes
+        run: awk '/^## \[${{ inputs.version }}\]/{f=1;next}/^## \[/{f=0}f' CHANGELOG.md > notes.md
+      - name: Create tag and GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ inputs.version }}" dist/advercio-seo.zip dist/advercio-seo.zip.sha256 \
+            --title "Advercio SEO ${{ inputs.version }}" --notes-file notes.md --target "$GITHUB_SHA"

@@ -1,0 +1,39 @@
+# API reference
+
+## REST (`/wp-json/advercio-seo/v1`)
+
+| Route | Method | Capability | Description |
+|---|---|---|---|
+| `/analyze` | POST | `advercio_seo_edit_meta` (+ `edit_post` when `post_id` given) | Rule-based analysis. Body: `post_id, title, description, content, keyword, slug`. Returns `checks[]` (`id, group, status: good\|ok\|problem, message, source: rule`), `summary`, `stats`, `source: "rule-based"`. |
+| `/checklist/{id}` | GET | edit SEO for post | Newsroom checklist items (`status: pass\|warn\|fail`, `basis: google-doc\|best-practice`) and update history |
+| `/issues` | GET | `advercio_seo_view_reports` | Audit findings. Params: `status`, `severity`, `page`. Includes `counts`. |
+| `/audit` | POST | `advercio_seo_run_audits` | Runs the audit now. Returns 409 if one is already running. |
+
+Post and term SEO meta are also exposed through the core REST API (`meta._advercio_seo_*`) with the same permission checks.
+
+## Template tags
+
+- `advercio_seo_breadcrumbs( bool $display = true ): string`
+- Shortcode `[advercio_breadcrumbs]`
+- `advercio_seo()` returns the `Plugin` instance (`->settings()`, `->module( $id )`).
+
+## Actions
+
+- `advercio_seo_loaded( Plugin $plugin )`: after modules are registered.
+- `advercio_seo_audit`, `advercio_seo_daily`: cron hooks.
+
+## Filters
+
+| Filter | Arguments |
+|---|---|
+| `advercio_seo_modules` | `string[] $classes` |
+| `advercio_seo_post_types` / `advercio_seo_taxonomies` | `string[]` |
+| `advercio_seo_title`, `advercio_seo_description`, `advercio_seo_canonical` | `string` |
+| `advercio_seo_robots` | `array{index:bool,follow:bool}` |
+| `advercio_seo_head_tags` | `string[]` escaped HTML tags |
+| `advercio_seo_schema_pieces` | `array<string, callable>`, `GraphBuilder` |
+| `advercio_seo_schema_graph` | `array` final graph |
+| `advercio_seo_breadcrumbs` | `array{name,url}[]` |
+| `advercio_seo_sitemap_post_urls` | `array $urls, string $type, int $page` |
+| `advercio_seo_conflicting_plugins` | `string[]` detected plugin labels |
+| `advercio_seo_frontend_output` | `bool` |

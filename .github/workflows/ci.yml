@@ -1,0 +1,137 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, main, 'release/**', 'feature/**', 'fix/**', 'claude/**']
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: PHP ${{ matrix.php }} syntax
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.0', '8.1', '8.2', '8.3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - run: find . -path ./vendor -prune -o -name '*.php' -print0 | xargs -0 -n1 -P4 php -l
+
+  standards:
+    name: Coding standards, PHP compatibility & static analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+          tools: composer:v2
+      - run: composer install --no-interaction --no-progress
+      - name: PHPCS (WordPress-Extra, WordPress-Docs, PHPCompatibilityWP 7.4+)
+        run: vendor/bin/phpcs
+      - name: PHPStan (level 5)
+        run: |
+          composer require --dev --no-interaction --no-progress -W phpstan/phpstan:^1.11 szepeviktor/phpstan-wordpress:^1.3
+          vendor/bin/phpstan analyse -c phpstan.neon.dist --memory-limit=1G --no-progress
+
+  js:
+    name: JavaScript syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node --check assets/js/admin.js
+
+  unit:
+    name: Unit tests (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.1', '8.3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, intl
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - run: vendor/bin/phpunit --testsuite unit
+
+  integration:
+    name: WordPress ${{ matrix.wp }} integration (PHP ${{ matrix.php }}, SQLite)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { php: '7.4', wp: '6.2' }
+          - { php: '8.2', wp: '6.7.1' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, intl, pdo_sqlite
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - run: bin/setup-wp-tests.sh "$RUNNER_TEMP/wp" "${{ matrix.wp }}"
+      - run: vendor/bin/phpunit --testsuite integration
+        env:
+          ADVERCIO_WP_DIR: ${{ runner.temp }}/wp
+
+  security:
+    name: Security checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - name: Composer audit
+        run: composer audit --no-interaction
+      - name: Security sniffs (escaping, nonces, sanitisation, SQL)
+        run: vendor/bin/phpcs --sniffs=WordPress.Security.EscapeOutput,WordPress.Security.NonceVerification,WordPress.Security.ValidatedSanitizedInput,WordPress.DB.PreparedSQL,WordPress.DB.PreparedSQLPlaceholders
+      - name: No debugging or dangerous functions
+        run: |
+          ! grep -rnE '\b(var_dump|print_r|eval|base64_decode|shell_exec|passthru|system|popen|proc_open|unserialize)\s*\(' src advercio-seo.php uninstall.php
+
+  package:
+    name: Package plugin ZIP
+    runs-on: ubuntu-latest
+    needs: [lint, unit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+      - run: bin/build.sh
+      - name: Validate ZIP layout
+        run: |
+          unzip -l dist/advercio-seo.zip | grep -q 'advercio-seo/advercio-seo.php'
+          ! unzip -l dist/advercio-seo.zip | grep -E 'advercio-seo/(tests|vendor|bin|docs|\.github)/'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: advercio-seo
+          path: |
+            dist/advercio-seo.zip
+            dist/advercio-seo.zip.sha256

@@ -1,0 +1,195 @@
+<?php
+/**
+ * Activation, database schema and upgrades.
+ *
+ * @package Advercio\SEO
+ */
+
+namespace Advercio\SEO\Core;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Creates/updates tables via dbDelta. Schema changes bump ADVERCIO_SEO_DB_VERSION
+ * and are documented in ARCHITECTURE.md.
+ */
+class Installer {
+
+	const DB_OPTION = 'advercio_seo_db_version';
+
+	/**
+	 * Table names (unprefixed suffix => full name).
+	 *
+	 * @return array<string, string>
+	 */
+	public static function tables() {
+		global $wpdb;
+		return array(
+			'redirects' => $wpdb->prefix . 'advercio_seo_redirects',
+			'404'       => $wpdb->prefix . 'advercio_seo_404',
+			'issues'    => $wpdb->prefix . 'advercio_seo_issues',
+			'log'       => $wpdb->prefix . 'advercio_seo_log',
+		);
+	}
+
+	/**
+	 * Table name helper.
+	 *
+	 * @param string $key Key.
+	 * @return string
+	 */
+	public static function table( $key ) {
+		$tables = self::tables();
+		return $tables[ $key ];
+	}
+
+	/**
+	 * Activation hook.
+	 *
+	 * @param bool $network_wide Network activation.
+	 * @return void
+	 */
+	public static function activate( $network_wide = false ) {
+		if ( is_multisite() && $network_wide ) {
+			foreach ( get_sites(
+				array(
+					'fields' => 'ids',
+					'number' => 0,
+				)
+			) as $site_id ) {
+				switch_to_blog( (int) $site_id );
+				self::install();
+				restore_current_blog();
+			}
+			return;
+		}
+		self::install();
+	}
+
+	/**
+	 * Deactivation: clear scheduled events and rewrite rules. Data is kept.
+	 *
+	 * @return void
+	 */
+	public static function deactivate() {
+		Cron::unschedule_all();
+		delete_option( 'advercio_seo_rewrite_version' );
+		flush_rewrite_rules( false );
+	}
+
+	/**
+	 * Run upgrades when the stored DB version is behind.
+	 *
+	 * @return void
+	 */
+	public static function maybe_upgrade() {
+		if ( (string) get_option( self::DB_OPTION ) !== (string) ADVERCIO_SEO_DB_VERSION ) {
+			self::install();
+		}
+	}
+
+	/**
+	 * Install / upgrade.
+	 *
+	 * @return void
+	 */
+	public static function install() {
+		self::create_tables();
+		Capabilities::install();
+		if ( false === get_option( Settings::OPTION ) ) {
+			add_option( Settings::OPTION, Settings::defaults(), '', true );
+		}
+		update_option( self::DB_OPTION, ADVERCIO_SEO_DB_VERSION, true );
+		Cron::schedule_all();
+		// Sitemaps module flushes rewrite rules on next init when this differs.
+		delete_option( 'advercio_seo_rewrite_version' );
+	}
+
+	/**
+	 * Create tables.
+	 *
+	 * @return void
+	 */
+	public static function create_tables() {
+		global $wpdb;
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+
+		$charset = $wpdb->get_charset_collate();
+		$t       = self::tables();
+
+		$sql = array();
+
+		$sql[] = "CREATE TABLE {$t['redirects']} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			source varchar(255) NOT NULL,
+			match_type varchar(10) NOT NULL DEFAULT 'exact',
+			target text NOT NULL,
+			status_code smallint(3) unsigned NOT NULL DEFAULT 301,
+			query_mode varchar(10) NOT NULL DEFAULT 'ignore',
+			enabled tinyint(1) unsigned NOT NULL DEFAULT 1,
+			hits bigint(20) unsigned NOT NULL DEFAULT 0,
+			last_hit datetime NULL DEFAULT NULL,
+			note varchar(255) NOT NULL DEFAULT '',
+			created_by bigint(20) unsigned NOT NULL DEFAULT 0,
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY  (id),
+			KEY source (source(191)),
+			KEY enabled_type (enabled,match_type)
+		) $charset;";
+
+		$sql[] = "CREATE TABLE {$t['404']} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			url_hash char(32) NOT NULL,
+			url text NOT NULL,
+			referrer text NULL,
+			user_agent varchar(255) NOT NULL DEFAULT '',
+			hits bigint(20) unsigned NOT NULL DEFAULT 1,
+			status varchar(12) NOT NULL DEFAULT 'open',
+			first_seen datetime NOT NULL,
+			last_seen datetime NOT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY url_hash (url_hash),
+			KEY last_seen (last_seen),
+			KEY status (status)
+		) $charset;";
+
+		$sql[] = "CREATE TABLE {$t['issues']} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			issue_hash char(32) NOT NULL,
+			issue_type varchar(64) NOT NULL,
+			severity varchar(10) NOT NULL DEFAULT 'warning',
+			object_type varchar(20) NOT NULL DEFAULT 'post',
+			object_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			url text NULL,
+			message text NOT NULL,
+			suggestion text NULL,
+			source varchar(12) NOT NULL DEFAULT 'rule',
+			status varchar(10) NOT NULL DEFAULT 'open',
+			detected_at datetime NOT NULL,
+			last_checked datetime NOT NULL,
+			resolved_at datetime NULL DEFAULT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY issue_hash (issue_hash),
+			KEY status_severity (status,severity),
+			KEY object (object_type,object_id)
+		) $charset;";
+
+		$sql[] = "CREATE TABLE {$t['log']} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			level varchar(10) NOT NULL DEFAULT 'info',
+			channel varchar(40) NOT NULL DEFAULT 'core',
+			message text NOT NULL,
+			context longtext NULL,
+			user_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			created_at datetime NOT NULL,
+			PRIMARY KEY  (id),
+			KEY created_at (created_at),
+			KEY channel (channel)
+		) $charset;";
+
+		foreach ( $sql as $statement ) {
+			dbDelta( $statement );
+		}
+	}
+}

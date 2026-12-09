@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<ruleset name="Advercio SEO">
+	<description>WordPress Coding Standards for Advercio SEO.</description>
+	<file>advercio-seo.php</file>
+	<file>uninstall.php</file>
+	<file>src</file>
+	<arg name="extensions" value="php"/>
+	<arg value="sp"/>
+	<arg name="colors"/>
+	<arg name="parallel" value="8"/>
+
+	<config name="testVersion" value="7.4-"/>
+	<config name="minimum_wp_version" value="6.2"/>
+
+	<rule ref="PHPCompatibilityWP"/>
+	<rule ref="WordPress-Extra">
+		<!-- PSR-4 file names. -->
+		<exclude name="WordPress.Files.FileName"/>
+		<!-- Admin renderers echo many short escaped strings; alignment noise. -->
+		<exclude name="WordPress.Arrays.MultipleStatementAlignment"/>
+		<exclude name="Generic.Formatting.MultipleStatementAlignment"/>
+		<exclude name="Universal.Arrays.DisallowShortArraySyntax"/>
+		<exclude name="WordPress.PHP.YodaConditions"/>
+	</rule>
+	<rule ref="WordPress-Docs">
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array"><element value="advercio-seo"/></property>
+		</properties>
+	</rule>
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="advercio_seo"/>
+				<element value="advercio"/>
+				<element value="Advercio\SEO"/>
+				<element value="ADVERCIO_SEO"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>

@@ -1,0 +1,17 @@
+/vendor/
+/node_modules/
+/build/
+/dist/
+*.zip
+.phpunit.result.cache
+.phpcs-cache
+/tests/wp/
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.log
