@@ -42,7 +42,7 @@ _Last updated: 2026-12-09_
 | HTTP checks on a live server (`php -S`): sitemap index, post sitemap with images, news sitemap, robots.txt, 301 redirect, `/wp-sitemap.xml` 301, 404 logging, head tags and JSON-LD on a Hindi post | ✅ |
 | Browser (Playwright/Chromium): login, all 19 admin screens with no PHP notices, audit run, URL inspector, settings save, block-editor meta box with live Hindi analysis | ✅ |
 | Package build: version consistency, ZIP integrity, no dev files | ✅ |
-| PHPStan | ⏳ CI only (download blocked in this sandbox) |
+| PHPStan level 5 (phar cloned from Git) | ✅ no errors |
 | PHP 7.4 / WordPress 6.2 runtime | ⏳ CI only |
 | GitHub Actions | See the latest run on the branch |
 

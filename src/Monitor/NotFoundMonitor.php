@@ -87,7 +87,7 @@ class NotFoundMonitor extends AbstractModule {
 	 */
 	public static function record( $uri, $referrer = '', $agent = '' ) {
 		global $wpdb;
-		$table = Installer::table( '404' );
+		$table = Installer::table( 'not_found' );
 		$now   = current_time( 'mysql', true );
 		$uri   = sanitize_text_field( $uri );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -102,7 +102,7 @@ class NotFoundMonitor extends AbstractModule {
 	 */
 	public static function query( array $args = array() ) {
 		global $wpdb;
-		$table    = Installer::table( '404' );
+		$table    = Installer::table( 'not_found' );
 		$per_page = isset( $args['per_page'] ) ? max( 1, (int) $args['per_page'] ) : 50;
 		$page     = isset( $args['page'] ) ? max( 1, (int) $args['page'] ) : 1;
 		$status   = isset( $args['status'] ) ? sanitize_key( $args['status'] ) : 'open';
@@ -133,7 +133,7 @@ class NotFoundMonitor extends AbstractModule {
 			return;
 		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$wpdb->update( Installer::table( '404' ), array( 'status' => $status ), array( 'id' => (int) $id ) );
+		$wpdb->update( Installer::table( 'not_found' ), array( 'status' => $status ), array( 'id' => (int) $id ) );
 	}
 
 	/**
@@ -144,7 +144,7 @@ class NotFoundMonitor extends AbstractModule {
 	 */
 	public static function get( $id ) {
 		global $wpdb;
-		$table = Installer::table( '404' );
+		$table = Installer::table( 'not_found' );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ), ARRAY_A );
 		return $row ? $row : null;
@@ -157,7 +157,7 @@ class NotFoundMonitor extends AbstractModule {
 	 */
 	public static function clear() {
 		global $wpdb;
-		$table = Installer::table( '404' );
+		$table = Installer::table( 'not_found' );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$wpdb->query( "TRUNCATE TABLE {$table}" );
 	}
@@ -170,7 +170,7 @@ class NotFoundMonitor extends AbstractModule {
 	 */
 	public static function prune( $days ) {
 		global $wpdb;
-		$table = Installer::table( '404' );
+		$table = Installer::table( 'not_found' );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE last_seen < %s AND status <> 'redirected'", gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS * max( 1, (int) $days ) ) ) );
 	}
@@ -182,7 +182,7 @@ class NotFoundMonitor extends AbstractModule {
 	 */
 	public static function count_open() {
 		global $wpdb;
-		$table = Installer::table( '404' );
+		$table = Installer::table( 'not_found' );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE status = 'open'" );
 	}

@@ -12,7 +12,7 @@ class RedirectsAndMonitoringTest extends IntegrationTestCase {
 
 	protected function tearDown(): void {
 		global $wpdb;
-		foreach ( array( 'redirects', '404', 'issues' ) as $t ) {
+		foreach ( array( 'redirects', 'not_found', 'issues' ) as $t ) {
 			$wpdb->query( 'DELETE FROM ' . Installer::table( $t ) );
 		}
 		Repository::flush();

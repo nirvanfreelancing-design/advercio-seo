@@ -26,7 +26,7 @@ class Installer {
 		global $wpdb;
 		return array(
 			'redirects' => $wpdb->prefix . 'advercio_seo_redirects',
-			'404'       => $wpdb->prefix . 'advercio_seo_404',
+			'not_found' => $wpdb->prefix . 'advercio_seo_404',
 			'issues'    => $wpdb->prefix . 'advercio_seo_issues',
 			'log'       => $wpdb->prefix . 'advercio_seo_log',
 		);
@@ -138,7 +138,7 @@ class Installer {
 			KEY enabled_type (enabled,match_type)
 		) $charset;";
 
-		$sql[] = "CREATE TABLE {$t['404']} (
+		$sql[] = "CREATE TABLE {$t['not_found']} (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 			url_hash char(32) NOT NULL,
 			url text NOT NULL,
