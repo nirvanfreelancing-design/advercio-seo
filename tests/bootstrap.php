@@ -8,7 +8,7 @@
 
 require_once dirname( __DIR__ ) . '/vendor/autoload.php';
 
-$advercio_is_integration = in_array( 'integration', $_SERVER['argv'] ?? array(), true );
+$advercio_is_integration = (bool) array_intersect( array( 'integration', 'compat' ), $_SERVER['argv'] ?? array() );
 
 if ( $advercio_is_integration ) {
 	require __DIR__ . '/integration/bootstrap-wp.php';

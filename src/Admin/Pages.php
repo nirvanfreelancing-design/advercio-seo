@@ -24,6 +24,7 @@ use Advercio\SEO\Gsc\Connection as GscConnection;
 use Advercio\SEO\Gsc\Metrics as GscMetrics;
 use Advercio\SEO\Gsc\Reports as GscReports;
 use Advercio\SEO\Gsc\Sync as GscSync;
+use Advercio\SEO\Intelligence\Intent;
 use Advercio\SEO\SiteKit\SiteKit;
 use Advercio\SEO\Links\LinkMonitor;
 use Advercio\SEO\Migration\Migrator;
@@ -94,27 +95,6 @@ class Pages {
 	 */
 	private function paged() {
 		return isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-	}
-
-	/**
-	 * Planned-module screen (honest, no mock data).
-	 *
-	 * @param string   $title    Title.
-	 * @param string   $phase    Roadmap phase.
-	 * @param string[] $features Planned features.
-	 * @return void
-	 */
-	private function planned( $title, $phase, array $features ) {
-		Ui::header( $title );
-		Ui::card( __( 'Not available yet', 'advercio-seo' ), 'planned' );
-		/* translators: %s roadmap phase */
-		echo '<p>' . esc_html( sprintf( __( 'This module is scheduled for %s of the Advercio SEO roadmap. No data is shown until it is implemented and connected — Advercio SEO never displays placeholder metrics.', 'advercio-seo' ), $phase ) ) . '</p><ul class="advercio-list">';
-		foreach ( $features as $f ) {
-			echo '<li>' . esc_html( $f ) . '</li>';
-		}
-		echo '</ul>';
-		Ui::card_end();
-		Ui::footer();
 	}
 
 	// ------------------------------------------------------------------
@@ -306,7 +286,7 @@ class Pages {
 		) as $k => $label ) {
 			echo '<option value="' . esc_attr( $k ) . '" ' . selected( $filter, $k, false ) . '>' . esc_html( $label ) . '</option>';
 		}
-		echo '</select> <input type="search" name="s" value="' . esc_attr( $search ) . '" placeholder="' . esc_attr__( 'Search titles', 'advercio-seo' ) . '" /> <button class="button">' . esc_html__( 'Filter', 'advercio-seo' ) . '</button></form>';
+		echo '</select> <label class="screen-reader-text" for="advercio-search-titles">' . esc_html__( 'Search titles', 'advercio-seo' ) . '</label><input type="search" id="advercio-search-titles" name="s" value="' . esc_attr( $search ) . '" placeholder="' . esc_attr__( 'Search titles', 'advercio-seo' ) . '" /> <button class="button">' . esc_html__( 'Filter', 'advercio-seo' ) . '</button></form>';
 
 		if ( ! $query->posts ) {
 			Ui::empty_state( __( 'No matching content', 'advercio-seo' ), __( 'Change the filters to see more posts.', 'advercio-seo' ) );
@@ -653,12 +633,18 @@ class Pages {
 		}
 		Ui::card_end();
 		Ui::card( __( 'Keyword map', 'advercio-seo' ), 'user' );
+		echo '<p class="description">' . esc_html__( 'Likely intent is a rule-based hint from cue words such as "how", "best", "price" or "क्या"; hover to see which words matched.', 'advercio-seo' ) . '</p>';
 		if ( ! $rows ) {
 			Ui::empty_state( __( 'No focus keywords yet', 'advercio-seo' ), __( 'Set a focus keyword in the Advercio SEO box when editing content.', 'advercio-seo' ) );
 		} else {
-			echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Focus keyword', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Items', 'advercio-seo' ) . '</th></tr></thead><tbody>';
+			$brands = array_filter( array( wp_strip_all_tags( get_bloginfo( 'name' ) ), (string) $this->settings->get( 'organization_name' ) ) );
+			$labels = Intent::labels();
+			echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Focus keyword', 'advercio-seo' ) . '</th><th scope="col">' . esc_html__( 'Likely intent', 'advercio-seo' ) . '</th><th scope="col">' . esc_html__( 'Items', 'advercio-seo' ) . '</th></tr></thead><tbody>';
 			foreach ( $rows as $r ) {
-				echo '<tr><td>' . esc_html( $r->kw ) . '</td><td>' . (int) $r->n . '</td></tr>';
+				$intent = Intent::classify( (string) $r->kw, $brands );
+				$label  = isset( $labels[ $intent['intent'] ] ) ? $labels[ $intent['intent'] ] : '';
+				$title  = $intent['signals'] ? implode( ', ', $intent['signals'] ) : __( 'No cue words; informational assumed', 'advercio-seo' );
+				echo '<tr><td>' . esc_html( $r->kw ) . '</td><td><span title="' . esc_attr( $title ) . '">' . esc_html( $label ) . '</span>' . ( 'low' === $intent['confidence'] ? ' <span class="advercio-muted">(' . esc_html__( 'weak', 'advercio-seo' ) . ')</span>' : '' ) . '</td><td>' . (int) $r->n . '</td></tr>';
 			}
 			echo '</tbody></table>';
 		}
@@ -975,13 +961,14 @@ class Pages {
 	public function sitemaps() {
 		$s = $this->settings;
 		Ui::header( __( 'Sitemaps', 'advercio-seo' ) );
-		Ui::settings_form( 'sitemaps', array( 'sitemap_enabled', 'sitemap_post_types', 'sitemap_taxonomies', 'sitemap_images' ) );
+		Ui::settings_form( 'sitemaps', array( 'sitemap_enabled', 'sitemap_post_types', 'sitemap_taxonomies', 'sitemap_images', 'video_seo' ) );
 		Ui::card( __( 'XML sitemaps', 'advercio-seo' ) );
 		Ui::field( $s, 'sitemap_enabled', __( 'Enable XML sitemaps (replaces the WordPress core sitemap)', 'advercio-seo' ) );
 		Ui::field( $s, 'sitemap_post_types', __( 'Post types', 'advercio-seo' ), '', $this->post_type_options() );
 		Ui::field( $s, 'sitemap_taxonomies', __( 'Taxonomies', 'advercio-seo' ), '', $this->taxonomy_options() );
 		Ui::field( $s, 'sitemap_images', __( 'Include images (image sitemap extension)', 'advercio-seo' ) );
 		Ui::field( $s, 'sitemap_max_entries', __( 'URLs per sitemap file', 'advercio-seo' ) );
+		Ui::field( $s, 'video_seo', __( 'Video SEO: video sitemap and VideoObject schema', 'advercio-seo' ), __( 'For posts that embed YouTube or Vimeo videos or self-hosted video files. Each video uses the post title and description. YouTube thumbnails are used directly; Vimeo and self-hosted videos need a featured image, otherwise they are left out. Nothing is requested from video platforms.', 'advercio-seo' ) );
 		echo '<p class="description">' . esc_html__( 'Posts set to noindex, password-protected posts and posts canonicalised to another URL are excluded automatically.', 'advercio-seo' ) . '</p>';
 		Ui::card_end();
 		Ui::settings_form_end();
@@ -1000,6 +987,9 @@ class Pages {
 			}
 			if ( $s->get( 'news_enabled' ) ) {
 				echo '<li><a href="' . esc_url( home_url( '/news-sitemap.xml' ) ) . '" target="_blank" rel="noopener">news-sitemap.xml</a></li>';
+			}
+			if ( $s->get( 'video_seo' ) ) {
+				echo '<li><a href="' . esc_url( home_url( '/video-sitemap.xml' ) ) . '" target="_blank" rel="noopener">video-sitemap.xml</a></li>';
 			}
 			echo '</ul>';
 		}
@@ -1138,11 +1128,11 @@ class Pages {
 			)
 		);
 		Ui::card( sprintf( /* translators: %d total */ __( 'Redirects (%d)', 'advercio-seo' ), $result['total'] ) );
-		echo '<div class="advercio-toolbar"><form method="get"><input type="hidden" name="page" value="advercio-seo-redirects" /><input type="search" name="s" value="' . esc_attr( $search ) . '" placeholder="' . esc_attr__( 'Search redirects', 'advercio-seo' ) . '" /> <button class="button">' . esc_html__( 'Search', 'advercio-seo' ) . '</button></form>';
+		echo '<div class="advercio-toolbar"><form method="get"><input type="hidden" name="page" value="advercio-seo-redirects" /><label class="screen-reader-text" for="advercio-search-redirects">' . esc_html__( 'Search redirects', 'advercio-seo' ) . '</label><input type="search" id="advercio-search-redirects" name="s" value="' . esc_attr( $search ) . '" placeholder="' . esc_attr__( 'Search redirects', 'advercio-seo' ) . '" /> <button class="button">' . esc_html__( 'Search', 'advercio-seo' ) . '</button></form>';
 		echo '<a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=advercio_seo_redirect_export' ), 'advercio_seo_redirect_export' ) ) . '">' . esc_html__( 'Export CSV', 'advercio-seo' ) . '</a>';
 		echo '<form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'advercio_seo_redirect_import' );
-		echo '<input type="hidden" name="action" value="advercio_seo_redirect_import" /><input type="file" name="csv" accept=".csv,text/csv" required /> <button class="button">' . esc_html__( 'Import CSV', 'advercio-seo' ) . '</button></form></div>';
+		echo '<input type="hidden" name="action" value="advercio_seo_redirect_import" /><label class="screen-reader-text" for="advercio-redirect-csv">' . esc_html__( 'Redirects CSV file', 'advercio-seo' ) . '</label><input type="file" id="advercio-redirect-csv" name="csv" accept=".csv,text/csv" required /> <button class="button">' . esc_html__( 'Import CSV', 'advercio-seo' ) . '</button></form></div>';
 		if ( ! $result['items'] ) {
 			Ui::empty_state( __( 'No redirects', 'advercio-seo' ), __( 'Add a rule above, import a CSV, or create one from the 404 log.', 'advercio-seo' ) );
 		} else {
@@ -1193,7 +1183,7 @@ class Pages {
 		foreach ( array( 'open', 'ignored', 'redirected' ) as $st ) {
 			echo '<a class="button ' . ( $st === $status ? 'active' : '' ) . '" href="' . esc_url( Ui::url( '404', array( 'status' => $st ) ) ) . '">' . esc_html( ucfirst( $st ) ) . '</a> ';
 		}
-		echo '<form method="get"><input type="hidden" name="page" value="advercio-seo-404" /><input type="search" name="s" value="' . esc_attr( $search ) . '" /> <button class="button">' . esc_html__( 'Search', 'advercio-seo' ) . '</button></form>';
+		echo '<form method="get"><input type="hidden" name="page" value="advercio-seo-404" /><label class="screen-reader-text" for="advercio-search-404">' . esc_html__( 'Search 404 URLs', 'advercio-seo' ) . '</label><input type="search" id="advercio-search-404" name="s" value="' . esc_attr( $search ) . '" /> <button class="button">' . esc_html__( 'Search', 'advercio-seo' ) . '</button></form>';
 		if ( current_user_can( Capabilities::MANAGE_REDIRECTS ) ) {
 			echo '<a class="button advercio-danger" data-confirm="' . esc_attr__( 'Clear the entire 404 log?', 'advercio-seo' ) . '" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=advercio_seo_404_action&do=clear' ), 'advercio_seo_404_action' ) ) . '">' . esc_html__( 'Clear log', 'advercio-seo' ) . '</a>';
 		}
@@ -1963,31 +1953,16 @@ class Pages {
 	 * @return void
 	 */
 	public function links() {
-		$this->planned(
-			__( 'Internal Linking', 'advercio-seo' ),
-			__( 'Phase 8', 'advercio-seo' ),
-			array(
-				__( 'Link index with incoming/outgoing counts and orphan-page detection', 'advercio-seo' ),
-				__( 'Related-article and anchor-text suggestions with preview', 'advercio-seo' ),
-				__( 'Manual approval and selective insertion — never automatic edits to published content', 'advercio-seo' ),
-			)
-		);
+		( new GrowthScreens() )->links();
 	}
 
 	/**
-	 * Planner.
+	 * Content Growth Planner.
 	 *
 	 * @return void
 	 */
 	public function planner() {
-		$this->planned(
-			__( 'Content Growth Planner', 'advercio-seo' ),
-			__( 'Phase 8', 'advercio-seo' ),
-			array(
-				__( 'Editorial tasks with assignment based on WordPress permissions', 'advercio-seo' ),
-				__( 'Content calendar, topic clusters and update recommendations from connected data', 'advercio-seo' ),
-			)
-		);
+		( new GrowthScreens() )->planner();
 	}
 
 	/**
@@ -1996,14 +1971,6 @@ class Pages {
 	 * @return void
 	 */
 	public function ai() {
-		$this->planned(
-			__( 'AI Assistant', 'advercio-seo' ),
-			__( 'Phase 5', 'advercio-seo' ),
-			array(
-				__( 'Provider-independent architecture with encrypted credentials and usage limits', 'advercio-seo' ),
-				__( 'Title, description, keyword, entity and Hindi SEO suggestions — clearly labelled AI-generated', 'advercio-seo' ),
-				__( 'Explicit consent before any content is sent to a provider; approval before any change is applied', 'advercio-seo' ),
-			)
-		);
+		( new AiScreen( $this->settings ) )->render();
 	}
 }

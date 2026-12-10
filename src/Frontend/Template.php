@@ -46,7 +46,10 @@ class Template {
 	 * @return string
 	 */
 	public static function excerpt( $text, $limit = 155 ) {
-		$text = (string) preg_replace( '/\[[^\]]*\]/', ' ', (string) $text );
+		$text = (string) preg_replace( '#<!--\s*wp:(?:core-)?embed\b.*?<!--\s*/wp:(?:core-)?embed\S*\s*-->#s', ' ', (string) $text ); // Embed blocks.
+		$text = (string) preg_replace( '#<(script|style|iframe|video|audio|object)\b[^>]*>.*?</\1>#is', ' ', $text );
+		$text = (string) preg_replace( '#^[ \t]*(?:<p>)?\s*https?://\S+\s*(?:</p>)?[ \t]*$#mi', ' ', $text ); // URLs on their own line (oEmbed).
+		$text = (string) preg_replace( '/\[[^\]]*\]/', ' ', $text );
 		$text = (string) preg_replace( '#<(?:/?(?:p|div|h[1-6]|li|ul|ol|blockquote|tr|td|th|figcaption|section|article)\b[^>]*|br\s*/?)>#i', ' ', $text );
 		$text = html_entity_decode( strip_tags( $text ), ENT_QUOTES, 'UTF-8' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags -- pure class, no WP dependency.
 		$text = trim( (string) preg_replace( '/\s+/u', ' ', $text ) );

@@ -7,6 +7,7 @@
 | Static analysis | `vendor/bin/phpstan analyse -c phpstan.neon.dist` | CI only (installed in the workflow) |
 | Unit tests | `vendor/bin/phpunit --testsuite unit` | No WordPress needed |
 | Integration tests | `ADVERCIO_WP_DIR=… vendor/bin/phpunit --testsuite integration` | Real WordPress on SQLite, MySQL or MariaDB |
+| Compatibility with real Yoast SEO / Rank Math | `bin/install-compat-plugins.sh <wp-dir> wordpress-seo` then `vendor/bin/phpunit -c phpunit-compat.xml.dist` | CI job `compat` (MySQL 8.0); tests skip when the plugin isn't active |
 | Package | `bin/build.sh` | Checks version consistency, lints the package, verifies the ZIP |
 
 ## Integration environment
@@ -23,9 +24,14 @@ The disabled direct OAuth module is tested against a fake Google (`pre_http_requ
 
 The availability monitor is tested against a fake site in `tests/integration/AvailabilityTest.php`: healthy run, retry on 5xx, two-strike reporting and resolution with history, re-opening, robots.txt rules, invalid and removed sitemaps, important-URL rotation and the request cap, foreign URLs ignored, loopback failure, the on/off setting, manual status changes with the acting user, and the duplicate-description and canonical audit checks. Robots.txt and sitemap parsing (including external entities) have unit tests in `tests/unit/AvailabilityTest.php`.
 
+Internal linking, the planner and AI are covered by `tests/unit/IntelligenceTest.php` (Linker safety rules, intent, entities, clusters), `tests/integration/GrowthTest.php` (target resolution, orphans, opportunities, insertion with revision and permission checks, tasks and assignment rules, recommendations) and `tests/unit/AiTest.php` / `tests/integration/AiTest.php` (request body, error and refusal handling, consent bound to provider, limits, permissions, no content in logs) with a fake Anthropic API via `pre_http_request`.
+
+Accessibility: run axe-core (WCAG 2 A/AA tags) with Playwright against every admin screen of the integration site. Performance: seed a separate install with 20,000 posts and time the link index, reports, clusters and sitemaps (results in DEVELOPMENT_STATUS.md).
+
 ## Not yet covered
 
 - Site Kit against a real Site Kit install connected to real Google accounts. The fake reproduces Site Kit 1.194.0's routes from its source, but has to be checked on a real site by the owner.
-- Theme compatibility against third-party themes, and conflict testing with real Yoast and Rank Math installs. Detection is tested through the `advercio_seo_conflicting_plugins` filter.
+- Theme compatibility against third-party themes. Real Yoast and Rank Math installs are covered by the `compat` CI job (migration and detection), not by local runs.
+- The AI Assistant with a real API key.
 - Multisite is verified by a manual script (network activation creates tables on every site, sites created later get them on first load, uninstall removes data only on sites that opted in), not by an automated test.
 - Accessibility audit with assistive technology.

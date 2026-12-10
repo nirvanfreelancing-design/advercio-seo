@@ -60,4 +60,34 @@ class SitemapTest extends IntegrationTestCase {
 		$this->assertStringContainsString( get_permalink( $id ), $s->render( 'pt:post:1' ) );
 		$this->assertIsString( $first );
 	}
+
+	public function test_video_sitemap_and_schema() {
+		$this->assertNull( $this->sitemaps()->build( 'video' ), 'Video SEO is off by default.' );
+		$this->settings( array( 'video_seo' => true ) );
+		$yt     = $this->post( array( 'post_title' => 'Budget explained', 'post_content' => '<p>Watch the budget speech.</p>' . "\n\nhttps://www.youtube.com/watch?v=abcDEF12345\n" ) );
+		$vimeo  = $this->post( array( 'post_title' => 'No thumbnail', 'post_content' => '<p>Vimeo clip.</p>' . "\n\nhttps://vimeo.com/123456789\n" ) );
+		$hidden = $this->post( array( 'post_title' => 'Hidden video', 'post_content' => '<p>x</p>https://youtu.be/ZZZZZZZZZZZ' ), array( 'robots_index' => 'noindex' ) );
+		$plain  = $this->post( array( 'post_title' => 'Mentions youtube only' ) );
+
+		$this->assertStringContainsString( 'video-sitemap.xml', $this->sitemaps()->build( 'index' ) );
+		$xml = $this->sitemaps()->build( 'video' );
+		$this->assertNotFalse( simplexml_load_string( $xml ) );
+		$this->assertStringContainsString( '<loc>' . get_permalink( $yt ) . '</loc>', $xml );
+		$this->assertStringContainsString( '<video:description>Watch the budget speech.</video:description>', $xml );
+		$this->assertStringNotContainsString( get_permalink( $vimeo ), $xml, 'Vimeo without a featured image has no thumbnail.' );
+		$this->assertStringNotContainsString( get_permalink( $hidden ), $xml );
+		$this->assertStringNotContainsString( get_permalink( $plain ), $xml );
+
+		$this->go_to( get_permalink( $yt ) );
+		ob_start();
+		do_action( 'wp_head' );
+		$head = (string) ob_get_clean();
+		preg_match( '#<script type="application/ld\+json"[^>]*>(.*?)</script>#s', $head, $m );
+		$graph  = json_decode( $m[1], true )['@graph'];
+		$videos = array_values( array_filter( $graph, function ( $p ) { return 'VideoObject' === $p['@type']; } ) );
+		$this->assertCount( 1, $videos );
+		$this->assertSame( 'Budget explained', $videos[0]['name'] );
+		$this->assertSame( 'https://www.youtube.com/embed/abcDEF12345', $videos[0]['embedUrl'] );
+		$this->assertSame( array(), array_values( array_filter( \Advercio\SEO\Schema\Validator::validate( $graph ), function ( $i ) { return 'error' === $i['severity'] || 'VideoObject' === $i['type']; } ) ) );
+	}
 }

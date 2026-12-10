@@ -137,6 +137,47 @@ jobs:
         env:
           ADVERCIO_WP_DIR: ${{ runner.temp }}/wp
 
+  compat:
+    name: Compatibility with real Yoast SEO and Rank Math (MySQL 8.0)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: ['wordpress-seo', 'seo-by-rank-math']
+    services:
+      database:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wp_tests
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, intl, mysqli
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - name: Latest WordPress release
+        id: wp
+        run: echo "version=$(git ls-remote --tags --refs https://github.com/WordPress/WordPress.git | sed 's#.*/##' | grep -E '^[0-9]+\.[0-9]+(\.[0-9]+)?$' | sort -V | tail -1)" >> "$GITHUB_OUTPUT"
+      - run: bin/setup-wp-tests.sh "$RUNNER_TEMP/wp" "${{ steps.wp.outputs.version }}"
+        env:
+          DB_ENGINE: mysql
+          DB_NAME: wp_tests
+          DB_USER: root
+          DB_PASSWORD: root
+          DB_HOST: 127.0.0.1:3306
+      - run: bin/install-compat-plugins.sh "$RUNNER_TEMP/wp" "${{ matrix.plugin }}"
+      - run: vendor/bin/phpunit -c phpunit-compat.xml.dist --testsuite compat
+        env:
+          ADVERCIO_WP_DIR: ${{ runner.temp }}/wp
+
   security:
     name: Security checks
     runs-on: ubuntu-latest

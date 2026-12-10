@@ -72,6 +72,7 @@ class Settings {
 			'sitemap_taxonomies'       => array( 'list', array( 'category' ) ),
 			'sitemap_images'           => array( 'bool', true ),
 			'sitemap_max_entries'      => array( 'int', 1000 ),
+			'video_seo'                => array( 'bool', false ),
 
 			// Newsroom.
 			'news_enabled'             => array( 'bool', false ),
@@ -97,6 +98,13 @@ class Settings {
 			'availability_enabled'     => array( 'bool', true ),
 			'monitor_urls'             => array( 'textarea', '' ),
 			'gsc_backfill_days'        => array( 'choice:28|90|180|480', '90' ),
+
+			// AI assistant (off until a site manager configures it and records consent).
+			'ai_enabled'               => array( 'bool', false ),
+			'ai_provider'              => array( 'text', 'anthropic' ),
+			'ai_model'                 => array( 'text', '' ),
+			'ai_daily_limit'           => array( 'int', 100 ),
+			'ai_user_daily_limit'      => array( 'int', 20 ),
 
 			// Compatibility.
 			'force_output'             => array( 'bool', false ),

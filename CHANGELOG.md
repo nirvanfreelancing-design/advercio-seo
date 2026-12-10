@@ -4,6 +4,22 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and [
 
 ## [Unreleased]
 
+### Added
+- **Internal Linking** screen (Phase 8): orphan items (no incoming links from other content), most-linked items, per-item incoming/outgoing counts, link opportunities (other published items that mention the item's focus keyword, related keywords or short title in linkable text) with **Add link**: after approval the first safe occurrence is wrapped in a link (never inside headings, existing links, captions, code or shortcodes), saved as a normal update with a revision, re-indexed and logged. Related items by shared categories/tags and keywords.
+- **Content Growth Planner** (Phase 8): editorial tasks (type, post, assignee, due date, note) where a task about a post can only be assigned to someone who may edit it; content calendar grouped by week with overdue and unscheduled; completed list; assignees can update their own tasks. Rule-based **Recommendations** (overlapping focus keywords, orphan items, missing descriptions, content not updated for a year) with **Add to plan**. **Topic clusters** from focus keywords, keyword words and tags, with pillar and internal link counts.
+- **Search intent** (Phase 5): rule-based informational / commercial / transactional / navigational hint from English, Hindi and Hinglish cue words, shown in the keyword map and the editor.
+- **Entities and key phrases** (Phase 5): capitalised names and acronyms, and repeated phrases in any script, in the editor's new **Insights** tab with intent and internal links.
+- **AI Assistant** (Phase 5), off by default: provider interface (`Ai\Provider`, filter `advercio_seo_ai_providers`) with an Anthropic provider (Messages API, API version 2026-10-21, default model `claude-opus-5-5`). Requires a stored key (encrypted), a recorded site-manager consent bound to the provider, and the switch; per-site and per-user daily request limits; usage and token counts shown; logs never contain content. Editor buttons suggest titles, descriptions and focus keywords, labelled AI-generated, used only when picked and saved. REST `POST advercio-seo/v1/ai/suggest`.
+- **Video SEO** (Phase 8, setting `video_seo`, off by default): `/video-sitemap.xml` (listed in the sitemap index) and `VideoObject` schema for posts embedding YouTube, Vimeo or self-hosted video. Nothing is fetched from video platforms; Vimeo and self-hosted videos need a featured image for the thumbnail.
+- **Author profile fields** (Phase 4): job title, profile links and areas of expertise on the user profile, output as `jobTitle`, `sameAs` and `knowsAbout` (plus the biography as `description`) in the author Person schema.
+- Compatibility suite against real Yoast SEO and Rank Math installs (`tests/compat`, CI job), and `bin/install-compat-plugins.sh`.
+- DB version 7: `links.target_id` (internal link targets) and the `tasks` table. Existing sites re-index their links after upgrading.
+
+### Changed
+- The hourly link job indexes up to 1,000 posts per run (was 100), within a 20-second budget.
+- Automatic descriptions skip embed URLs, iframes, video/audio and scripts.
+- Accessibility: higher-contrast muted text; labels for the redirect CSV upload and search fields.
+
 ## [0.3.0] - 2026-12-10
 
 ### Removed

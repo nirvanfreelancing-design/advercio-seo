@@ -10,7 +10,9 @@ namespace Advercio\SEO\Schema;
 use Advercio\SEO\Core\Settings;
 use Advercio\SEO\Frontend\Breadcrumbs;
 use Advercio\SEO\Frontend\Context;
+use Advercio\SEO\Meta\AuthorProfile;
 use Advercio\SEO\Meta\Meta;
+use Advercio\SEO\Sitemaps\Sitemaps;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -70,6 +72,7 @@ class GraphBuilder {
 			'breadcrumb' => array( $this, 'breadcrumb' ),
 			'author'     => array( $this, 'author' ),
 			'article'    => array( $this, 'article' ),
+			'videos'     => array( $this, 'videos' ),
 		);
 
 		/**
@@ -81,12 +84,14 @@ class GraphBuilder {
 		$pieces = (array) apply_filters( 'advercio_seo_schema_pieces', $pieces, $this );
 
 		$graph = array();
-		foreach ( $pieces as $provider ) {
+		foreach ( $pieces as $id => $provider ) {
 			if ( ! is_callable( $provider ) ) {
 				continue;
 			}
 			$piece = call_user_func( $provider );
-			if ( is_array( $piece ) && ! empty( $piece ) ) {
+			if ( 'videos' === $id && is_array( $piece ) ) {
+				$graph = array_merge( $graph, array_values( $piece ) ); // Several pieces.
+			} elseif ( is_array( $piece ) && ! empty( $piece ) ) {
 				$graph[] = $piece;
 			}
 		}
@@ -337,10 +342,45 @@ class GraphBuilder {
 			'name'  => $user->display_name,
 			'url'   => get_author_posts_url( $user->ID ),
 		);
-		if ( $user->user_url ) {
-			$piece['sameAs'] = array( esc_url_raw( $user->user_url ) );
+		return array_merge( $piece, AuthorProfile::schema_properties( $user ) );
+	}
+
+	/**
+	 * VideoObject pieces for videos embedded in the post (Video SEO setting). uploadDate is the
+	 * post's publication date: the date the video appeared on this page, since nothing is fetched
+	 * from video platforms.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function videos() {
+		$post = $this->ctx->post();
+		if ( ! $this->settings->get( 'video_seo' ) || ! $post || ! is_singular() || 'publish' !== $post->post_status ) {
+			return array();
 		}
-		return $piece;
+		$url = $this->page_url();
+		if ( '' === $url ) {
+			return array();
+		}
+		$out = array();
+		foreach ( Sitemaps::post_videos( $post ) as $i => $video ) {
+			$piece = array(
+				'@type'        => 'VideoObject',
+				'@id'          => self::id( 'video-' . ( $i + 1 ), $url ),
+				'isPartOf'     => array( '@id' => self::id( 'webpage', $url ) ),
+				'name'         => $video['title'],
+				'description'  => $video['description'],
+				'thumbnailUrl' => array( $video['thumbnail'] ),
+				'uploadDate'   => (string) get_post_time( 'c', true, $post ),
+			);
+			if ( '' !== $video['content_loc'] ) {
+				$piece['contentUrl'] = $video['content_loc'];
+			}
+			if ( '' !== $video['player_loc'] ) {
+				$piece['embedUrl'] = $video['player_loc'];
+			}
+			$out[] = $piece;
+		}
+		return $out;
 	}
 
 	/**
