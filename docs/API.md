@@ -20,7 +20,7 @@ Post and term SEO meta are also exposed through the core REST API (`meta._adverc
 ## Actions
 
 - `advercio_seo_loaded( Plugin $plugin )`: after modules are registered.
-- `advercio_seo_audit`, `advercio_seo_daily`, `advercio_seo_links`: cron hooks.
+- `advercio_seo_audit`, `advercio_seo_daily`, `advercio_seo_links`, `advercio_seo_gsc_sync`, `advercio_seo_ga4_sync`, `advercio_seo_availability`: cron hooks.
 
 ## Filters
 
@@ -38,6 +38,16 @@ Post and term SEO meta are also exposed through the core REST API (`meta._adverc
 | `advercio_seo_conflicting_plugins` | `string[]` detected plugin labels |
 | `advercio_seo_frontend_output` | `bool` |
 | `advercio_seo_migration_sources` | `array<string, Migration\Source>` keyed by id |
+| `advercio_seo_google_redirect_uri` | `string` OAuth redirect URI for Search Console and GA4 (must match the Google client) |
+| `advercio_seo_availability_max_requests` | `int` HTTP requests per availability run (default 12, clamped to 1–50) |
+| `advercio_seo_gsc_max_query_rows` | `int` page + query rows stored per day (default 50,000; each 25,000 is one API request) |
+
+## Constants (`wp-config.php`)
+
+| Constant | Purpose |
+|---|---|
+| `ADVERCIO_SEO_GOOGLE_CLIENT_ID`, `ADVERCIO_SEO_GOOGLE_CLIENT_SECRET` | Google OAuth client (Search Console and GA4) instead of entering it in admin |
+| `ADVERCIO_SEO_ENCRYPTION_KEY` | Key for encrypting stored secrets (default: derived from `AUTH_SALT`) |
 
 ## WP-CLI
 

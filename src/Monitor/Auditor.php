@@ -115,7 +115,7 @@ class Auditor {
 			}
 		}
 
-		$content_types = array( 'missing_description', 'title_too_long', 'duplicate_title', 'thin_content', 'missing_alt', 'noindex_post', 'missing_featured_image' );
+		$content_types = array( 'missing_description', 'title_too_long', 'duplicate_title', 'duplicate_description', 'canonical_invalid', 'canonical_cross_domain', 'canonical_bad_target', 'thin_content', 'missing_alt', 'noindex_post', 'missing_featured_image' );
 		$types         = array_merge( $types, $content_types );
 		$counted      += $this->content_checks();
 
@@ -156,6 +156,17 @@ class Auditor {
 		foreach ( $dupes as $row ) {
 			foreach ( array_map( 'intval', explode( ',', (string) $row['ids'] ) ) as $id ) {
 				$dupe_ids[ $id ] = (int) $row['n'];
+			}
+		}
+
+		// Duplicate custom meta descriptions (single grouped query).
+		$meta_key = Meta::PREFIX . 'description';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders, WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+		$ddupes    = (array) $wpdb->get_results( $wpdb->prepare( "SELECT GROUP_CONCAT(p.ID) AS ids, COUNT(*) AS n FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.meta_key = %s AND pm.meta_value <> '' AND p.post_status = 'publish' AND p.post_type IN ($place) GROUP BY pm.meta_value HAVING COUNT(*) > 1 LIMIT 200", array_merge( array( $meta_key ), $types ) ), ARRAY_A );
+		$ddupe_ids = array();
+		foreach ( $ddupes as $row ) {
+			foreach ( array_map( 'intval', explode( ',', (string) $row['ids'] ) ) as $id ) {
+				$ddupe_ids[ $id ] = (int) $row['n'];
 			}
 		}
 
@@ -229,6 +240,22 @@ class Auditor {
 				);
 				++$count;
 			}
+			if ( isset( $ddupe_ids[ $post->ID ] ) ) {
+				Issues::report(
+					$base + array(
+						'type' => 'duplicate_description',
+						'severity' => 'notice',
+						'message' => sprintf( /* translators: 1: title 2: count */ __( '"%1$s" shares its meta description with %2$d other published item(s).', 'advercio-seo' ), get_the_title( $post ), $ddupe_ids[ $post->ID ] - 1 ),
+						'suggestion' => __( 'Write a description that summarises this page specifically.', 'advercio-seo' ),
+					)
+				);
+				++$count;
+			}
+			$canonical = self::canonical_issue( $post->ID, (string) Meta::post( $post->ID, 'canonical' ) );
+			if ( $canonical ) {
+				Issues::report( $base + $canonical );
+				++$count;
+			}
 			$words = Text::word_count( Text::plain( $post->post_content ) );
 			if ( 'page' !== $post->post_type && $words < 150 ) {
 				Issues::report(
@@ -273,5 +300,52 @@ class Auditor {
 			}
 		}
 		return $count;
+	}
+
+	/**
+	 * Check a post's custom canonical URL.
+	 *
+	 * @param int    $post_id   Post id.
+	 * @param string $canonical Custom canonical ('' = default self-canonical).
+	 * @return array{type:string,severity:string,message:string,suggestion:string}|null
+	 */
+	public static function canonical_issue( $post_id, $canonical ) {
+		$canonical = trim( $canonical );
+		if ( '' === $canonical ) {
+			return null;
+		}
+		$host   = wp_parse_url( $canonical, PHP_URL_HOST );
+		$scheme = wp_parse_url( $canonical, PHP_URL_SCHEME );
+		if ( ! is_string( $host ) || '' === $host || ! in_array( $scheme, array( 'http', 'https' ), true ) ) {
+			return array(
+				'type'       => 'canonical_invalid',
+				'severity'   => 'warning',
+				'message'    => sprintf( /* translators: %s URL */ __( 'Custom canonical is not an absolute URL: %s', 'advercio-seo' ), $canonical ),
+				'suggestion' => __( 'Use a full URL starting with https://, or clear the field to use the page\'s own URL.', 'advercio-seo' ),
+			);
+		}
+		$home = wp_parse_url( home_url(), PHP_URL_HOST );
+		if ( ! is_string( $home ) || strtolower( $host ) !== strtolower( $home ) ) {
+			return array(
+				'type'       => 'canonical_cross_domain',
+				'severity'   => 'notice',
+				'message'    => sprintf( /* translators: %s URL */ __( 'Canonical points to another domain: %s', 'advercio-seo' ), $canonical ),
+				'suggestion' => __( 'Correct for syndicated copies; otherwise this page will not be indexed on this site.', 'advercio-seo' ),
+			);
+		}
+		$target = url_to_postid( $canonical );
+		if ( $target && $target !== (int) $post_id ) {
+			$published = 'publish' === get_post_status( $target );
+			$noindex   = 'noindex' === Meta::post( $target, 'robots_index' );
+			if ( ! $published || $noindex ) {
+				return array(
+					'type'       => 'canonical_bad_target',
+					'severity'   => 'error',
+					'message'    => sprintf( /* translators: %s URL */ __( 'Canonical points to a page that is not published or is noindex: %s', 'advercio-seo' ), $canonical ),
+					'suggestion' => __( 'Point the canonical to an indexable page, or clear it. Otherwise neither page may be indexed.', 'advercio-seo' ),
+				);
+			}
+		}
+		return null;
 	}
 }

@@ -55,6 +55,71 @@
 		}
 	} );
 
+	// Chart hover: crosshair snaps to the nearest day; one tooltip lists every measure.
+	function initChart( fig ) {
+		var points;
+		try {
+			points = JSON.parse( fig.getAttribute( 'data-points' ) || '[]' );
+		} catch ( e ) {
+			return;
+		}
+		var svg = fig.querySelector( 'svg' );
+		var cross = fig.querySelector( '.advercio-chart__cross' );
+		var tip = fig.querySelector( '.advercio-chart__tip' );
+		var w = parseFloat( fig.getAttribute( 'data-w' ) );
+		var ml = parseFloat( fig.getAttribute( 'data-ml' ) );
+		var pw = parseFloat( fig.getAttribute( 'data-pw' ) );
+		if ( ! svg || ! cross || ! tip || points.length < 2 ) {
+			return;
+		}
+		function show( clientX ) {
+			var rect = svg.getBoundingClientRect();
+			var vx = ( clientX - rect.left ) / rect.width * w;
+			var i = Math.round( ( vx - ml ) / pw * ( points.length - 1 ) );
+			i = Math.max( 0, Math.min( points.length - 1, i ) );
+			var x = ml + pw * i / ( points.length - 1 );
+			cross.setAttribute( 'x1', x );
+			cross.setAttribute( 'x2', x );
+			cross.setAttribute( 'visibility', 'visible' );
+			var p = points[ i ];
+			tip.textContent = '';
+			var head = document.createElement( 'strong' );
+			head.textContent = p.d;
+			tip.appendChild( head );
+			( p.t || [] ).forEach( function ( row ) {
+				var line = document.createElement( 'span' );
+				line.textContent = row[ 0 ] + ': ' + row[ 1 ];
+				tip.appendChild( line );
+			} );
+			tip.hidden = false;
+			var left = x / w * rect.width;
+			tip.style.left = Math.min( Math.max( left, 70 ), rect.width - 70 ) + 'px';
+		}
+		function hide() {
+			cross.setAttribute( 'visibility', 'hidden' );
+			tip.hidden = true;
+		}
+		svg.addEventListener( 'pointermove', function ( e ) {
+			show( e.clientX );
+		} );
+		svg.addEventListener( 'pointerleave', hide );
+		svg.setAttribute( 'tabindex', '0' );
+		var idx = points.length - 1;
+		svg.addEventListener( 'keydown', function ( e ) {
+			if ( 'ArrowLeft' !== e.key && 'ArrowRight' !== e.key ) {
+				return;
+			}
+			e.preventDefault();
+			idx = Math.max( 0, Math.min( points.length - 1, idx + ( 'ArrowLeft' === e.key ? -1 : 1 ) ) );
+			var rect = svg.getBoundingClientRect();
+			show( rect.left + ( ml + pw * idx / ( points.length - 1 ) ) / w * rect.width );
+		} );
+		svg.addEventListener( 'blur', hide );
+	}
+	document.addEventListener( 'DOMContentLoaded', function () {
+		Array.prototype.forEach.call( document.querySelectorAll( '.advercio-chart[data-points]' ), initChart );
+	} );
+
 	// Character counters.
 	function updateCounter( input ) {
 		var limit = parseInt( input.getAttribute( 'data-limit' ), 10 );

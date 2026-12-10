@@ -9,8 +9,8 @@ Status key: ✅ done · 🟡 partial · ⬜ not started
 | 3 Content optimization | Rule-based analysis, headline/metadata/keyword checks, missing-metadata lists | ✅ analysis, lists and bulk editor |
 | 4 Newsroom SEO | NewsArticle, News sitemap, checklist, freshness, author/publisher | 🟡 done except author profile schema fields (sameAs/jobTitle UI) |
 | 5 SEO intelligence | Keyword map + cannibalisation ✅; search intent, topic clusters, entity extraction, AI provider architecture, licensed keyword data ⬜ | 🟡 |
-| 6 Search performance | GSC OAuth, performance dashboard, query/page analysis, GA4 | ⬜ |
-| 7 Technical monitoring | 404 log ✅, redirects ✅, indexability audit ✅, URL inspector ✅; outgoing broken-link scanner ✅; sitemap availability monitor ⬜ | 🟡 |
+| 6 Search performance | GSC OAuth ✅, sync ✅, performance dashboard ✅, query/page analysis ✅, editor panel ✅, GA4 ✅ (verification against real Google pending) | ✅ |
+| 7 Technical monitoring | 404 log ✅, redirects ✅, indexability audit ✅, URL inspector ✅, outgoing broken-link scanner ✅, availability monitor (robots.txt, sitemaps, important URLs) ✅, duplicate descriptions and canonical checks ✅, issue resolution history ✅ | ✅ |
 | 8 Growth platform | Internal linking, planner, image SEO (alt report ✅), video SEO/sitemap, automation center (jobs ✅) | 🟡 |
 | 9 Migration & integrations | Yoast/Rank Math migration with preview/backup/rollback ✅ (plus WP-CLI); Advercio integrations, third-party compatibility testing ⬜ | 🟡 |
 | 10 Hardening | MySQL/MariaDB matrix ✅, multisite check ✅, translation template ✅, docs ✅, packaging ✅; external security review, performance profiling on a large site, accessibility audit ⬜ | 🟡 |
@@ -19,8 +19,7 @@ Phases 3, 4, 7 and 8 were started early where the work reused Phase 1–2 compon
 
 ## Next tasks (in order)
 
-1. Phase 6: Search Console OAuth: Google client configuration, token storage, refresh, property selection and quota-aware sync into a `gsc_daily` table.
+1. Phase 6: verify Search Console and GA4 on a real site with a real Google OAuth client.
 2. Phase 5: AI provider interface (`Ai\Provider`) with consent gate and usage limits. Every suggestion is labelled and requires approval.
 3. Phase 8: internal-link index from the new `links` table (incoming/outgoing counts, orphan pages) and related-article suggestions with manual approval.
-4. Phase 7: sitemap availability monitor.
-5. Phase 9/10: test the migration against real Yoast SEO and Rank Math installs (not only seeded meta), and test popular themes.
+4. Phase 9/10: test the migration against real Yoast SEO and Rank Math installs (not only seeded meta), and test popular themes.

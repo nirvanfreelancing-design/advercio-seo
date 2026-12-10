@@ -4,7 +4,7 @@ Tags: seo, schema, news sitemap, redirects, hindi
 Requires at least: 6.2
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,7 +18,7 @@ Advercio SEO provides:
 * One connected JSON-LD schema graph (Organization, WebSite, WebPage, BreadcrumbList, Article / NewsArticle / BlogPosting).
 * XML sitemaps with images, and a Google News sitemap.
 * A redirect manager (301, 302, 307, 308, 410; exact, prefix and regex) with chain and loop detection and CSV import/export.
-* A 404 log, a daily technical audit, a URL inspector and a broken-link checker for links in your content.
+* A 404 log, a daily technical audit with resolution history, an hourly availability monitor for robots.txt, sitemaps and important URLs, a URL inspector and a broken-link checker for links in your content.
 * Rule-based, Unicode-aware content analysis for Hindi, English and mixed text.
 * Newsroom tools: editorial checklist, duplicate headlines, update history and correction notes.
 * A bulk metadata editor.
@@ -43,7 +43,7 @@ No. It only reads that data. Values already set in Advercio SEO are kept unless 
 
 = Does Advercio SEO contact external services? =
 
-Only when you turn it on. The broken-link checker is off by default; when enabled it sends HEAD/GET requests to the URLs linked from your published content. The URL inspector requests pages on your own site only. No data is sent to Advercio.
+Only when you turn it on. The broken-link checker is off by default; when enabled it sends HEAD/GET requests to the URLs linked from your published content. The URL inspector requests pages on your own site only. If you connect Google Search Console or GA4, the site talks to Google (oauth2.googleapis.com, www.googleapis.com, analyticsadmin.googleapis.com, analyticsdata.googleapis.com) with your own OAuth client to read that data; nothing is sent to Google about your visitors. No data is sent to Advercio.
 
 = Is my data deleted when I uninstall? =
 
@@ -51,9 +51,13 @@ Only if you enable "Delete all Advercio SEO data when the plugin is uninstalled"
 
 == Privacy ==
 
-Advercio SEO stores 404 request data (URL, referrer, user agent; no IP addresses) for the retention period you choose, and an activity log of administrative actions with secrets redacted. It sets no cookies on the frontend.
+Advercio SEO stores 404 request data (URL, referrer, user agent; no IP addresses) for the retention period you choose, and an activity log of administrative actions with secrets redacted. It sets no cookies on the frontend. When Search Console or GA4 is connected it stores Google's aggregated figures (Search Console pages, queries, clicks, impressions, positions; GA4 organic-search sessions, engagement and key events per landing page) for up to 490 days, and encrypted Google authorizations that you can revoke by disconnecting. No visitor-level data is stored.
 
 == Changelog ==
+
+= 0.2.0 =
+* Google Search Console and Google Analytics 4 (organic search) reporting with your own read-only Google OAuth client.
+* Availability monitor for robots.txt, sitemaps, the homepage and important URLs; duplicate-description and canonical audit checks; issue resolution history.
 
 = 0.1.0 =
 * Initial release. See CHANGELOG.md for details.
