@@ -143,6 +143,37 @@ class RestApi extends AbstractModule {
 
 		register_rest_route(
 			self::NS,
+			'/ai/suggest',
+			array(
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'ai_suggest' ),
+				'permission_callback' => static function ( \WP_REST_Request $r ) {
+					return Capabilities::can_edit_post_seo( (int) $r->get_param( 'post_id' ) );
+				},
+				'args'                => array(
+					'post_id' => array(
+						'type'     => 'integer',
+						'required' => true,
+					),
+					'field'   => array(
+						'type'     => 'string',
+						'required' => true,
+						'enum'     => \Advercio\SEO\Ai\Assistant::FIELDS,
+					),
+					'title'   => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+					'content' => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NS,
 			'/audit',
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,
@@ -196,6 +227,17 @@ class RestApi extends AbstractModule {
 				'history' => Newsroom::history( $post->ID ),
 			)
 		);
+	}
+
+	/**
+	 * AI suggestions for one field (labelled AI-generated in the editor; nothing is saved).
+	 *
+	 * @param \WP_REST_Request $r Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function ai_suggest( \WP_REST_Request $r ) {
+		$result = ( new \Advercio\SEO\Ai\Assistant( $this->settings ) )->suggest( (int) $r['post_id'], (string) $r['field'], (string) $r['title'], (string) $r['content'] );
+		return is_wp_error( $result ) ? $result : rest_ensure_response( $result );
 	}
 
 	/**

@@ -99,6 +99,13 @@ class Settings {
 			'monitor_urls'             => array( 'textarea', '' ),
 			'gsc_backfill_days'        => array( 'choice:28|90|180|480', '90' ),
 
+			// AI assistant (off until a site manager configures it and records consent).
+			'ai_enabled'               => array( 'bool', false ),
+			'ai_provider'              => array( 'text', 'anthropic' ),
+			'ai_model'                 => array( 'text', '' ),
+			'ai_daily_limit'           => array( 'int', 100 ),
+			'ai_user_daily_limit'      => array( 'int', 20 ),
+
 			// Compatibility.
 			'force_output'             => array( 'bool', false ),
 			'delete_data_on_uninstall' => array( 'bool', false ),

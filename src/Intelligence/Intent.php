@@ -22,6 +22,20 @@ class Intent {
 	const NAVIGATIONAL  = 'navigational';
 
 	/**
+	 * Translated labels.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function labels() {
+		return array(
+			self::INFORMATIONAL => __( 'Informational', 'advercio-seo' ),
+			self::COMMERCIAL    => __( 'Commercial', 'advercio-seo' ),
+			self::TRANSACTIONAL => __( 'Transactional', 'advercio-seo' ),
+			self::NAVIGATIONAL  => __( 'Navigational', 'advercio-seo' ),
+		);
+	}
+
+	/**
 	 * Cue words and phrases per intent.
 	 *
 	 * @return array<string, string[]>

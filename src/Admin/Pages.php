@@ -24,6 +24,7 @@ use Advercio\SEO\Gsc\Connection as GscConnection;
 use Advercio\SEO\Gsc\Metrics as GscMetrics;
 use Advercio\SEO\Gsc\Reports as GscReports;
 use Advercio\SEO\Gsc\Sync as GscSync;
+use Advercio\SEO\Intelligence\Intent;
 use Advercio\SEO\SiteKit\SiteKit;
 use Advercio\SEO\Links\LinkMonitor;
 use Advercio\SEO\Migration\Migrator;
@@ -653,12 +654,18 @@ class Pages {
 		}
 		Ui::card_end();
 		Ui::card( __( 'Keyword map', 'advercio-seo' ), 'user' );
+		echo '<p class="description">' . esc_html__( 'Likely intent is a rule-based hint from cue words such as "how", "best", "price" or "क्या"; hover to see which words matched.', 'advercio-seo' ) . '</p>';
 		if ( ! $rows ) {
 			Ui::empty_state( __( 'No focus keywords yet', 'advercio-seo' ), __( 'Set a focus keyword in the Advercio SEO box when editing content.', 'advercio-seo' ) );
 		} else {
-			echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Focus keyword', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Items', 'advercio-seo' ) . '</th></tr></thead><tbody>';
+			$brands = array_filter( array( wp_strip_all_tags( get_bloginfo( 'name' ) ), (string) $this->settings->get( 'organization_name' ) ) );
+			$labels = Intent::labels();
+			echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Focus keyword', 'advercio-seo' ) . '</th><th scope="col">' . esc_html__( 'Likely intent', 'advercio-seo' ) . '</th><th scope="col">' . esc_html__( 'Items', 'advercio-seo' ) . '</th></tr></thead><tbody>';
 			foreach ( $rows as $r ) {
-				echo '<tr><td>' . esc_html( $r->kw ) . '</td><td>' . (int) $r->n . '</td></tr>';
+				$intent = Intent::classify( (string) $r->kw, $brands );
+				$label  = isset( $labels[ $intent['intent'] ] ) ? $labels[ $intent['intent'] ] : '';
+				$title  = $intent['signals'] ? implode( ', ', $intent['signals'] ) : __( 'No cue words; informational assumed', 'advercio-seo' );
+				echo '<tr><td>' . esc_html( $r->kw ) . '</td><td><span title="' . esc_attr( $title ) . '">' . esc_html( $label ) . '</span>' . ( 'low' === $intent['confidence'] ? ' <span class="advercio-muted">(' . esc_html__( 'weak', 'advercio-seo' ) . ')</span>' : '' ) . '</td><td>' . (int) $r->n . '</td></tr>';
 			}
 			echo '</tbody></table>';
 		}
@@ -1985,14 +1992,6 @@ class Pages {
 	 * @return void
 	 */
 	public function ai() {
-		$this->planned(
-			__( 'AI Assistant', 'advercio-seo' ),
-			__( 'Phase 5', 'advercio-seo' ),
-			array(
-				__( 'Provider-independent architecture with encrypted credentials and usage limits', 'advercio-seo' ),
-				__( 'Title, description, keyword, entity and Hindi SEO suggestions — clearly labelled AI-generated', 'advercio-seo' ),
-				__( 'Explicit consent before any content is sent to a provider; approval before any change is applied', 'advercio-seo' ),
-			)
-		);
+		( new AiScreen( $this->settings ) )->render();
 	}
 }

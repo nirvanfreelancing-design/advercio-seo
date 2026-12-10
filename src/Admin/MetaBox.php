@@ -7,7 +7,12 @@
 
 namespace Advercio\SEO\Admin;
 
+use Advercio\SEO\Ai\Assistant;
+use Advercio\SEO\Analysis\Text;
 use Advercio\SEO\Core\AbstractModule;
+use Advercio\SEO\Intelligence\Entities;
+use Advercio\SEO\Intelligence\Intent;
+use Advercio\SEO\Links\InternalLinks;
 use Advercio\SEO\Core\Capabilities;
 use Advercio\SEO\Meta\Meta;
 use Advercio\SEO\Newsroom\Newsroom;
@@ -74,6 +79,10 @@ class MetaBox extends AbstractModule {
 		if ( $is_news ) {
 			$tabs['news'] = __( 'Newsroom', 'advercio-seo' );
 		}
+		$show_insights = 'auto-draft' !== $post->post_status;
+		if ( $show_insights ) {
+			$tabs['insights'] = __( 'Insights', 'advercio-seo' );
+		}
 		$show_search = 'publish' === $post->post_status && current_user_can( Capabilities::VIEW_REPORTS ) && SearchPanel::available();
 		if ( $show_search ) {
 			$tabs['search'] = __( 'Search', 'advercio-seo' );
@@ -96,6 +105,19 @@ class MetaBox extends AbstractModule {
 		$this->textarea( 'description', __( 'Meta description', 'advercio-seo' ), (string) $v['description'], 160 );
 		$this->input( 'focus_keyword', __( 'Focus keyword', 'advercio-seo' ), (string) $v['focus_keyword'], __( 'Hindi, English or mixed keywords are supported.', 'advercio-seo' ) );
 		$this->input( 'related_keywords', __( 'Related keywords (comma separated)', 'advercio-seo' ), (string) $v['related_keywords'] );
+		if ( '' === ( new Assistant( $this->settings ) )->blocker() ) {
+			echo '<div class="advercio-ai"><div class="advercio-analysis__head"><strong>' . esc_html__( 'AI suggestions', 'advercio-seo' ) . '</strong> ';
+			Ui::badge( 'ai' );
+			echo '</div><p class="description">' . esc_html__( 'Sends the title and text to the AI provider set up by your site manager. Review a suggestion before using it; nothing is saved until you update the post.', 'advercio-seo' ) . '</p><p>';
+			foreach ( array(
+				'title'         => __( 'Suggest titles', 'advercio-seo' ),
+				'description'   => __( 'Suggest descriptions', 'advercio-seo' ),
+				'focus_keyword' => __( 'Suggest focus keywords', 'advercio-seo' ),
+			) as $field => $label ) {
+				echo '<button type="button" class="button button-small advercio-ai-suggest" data-ai-field="' . esc_attr( $field ) . '">' . esc_html( $label ) . '</button> ';
+			}
+			echo '</p><div class="advercio-ai__results" aria-live="polite"></div></div>';
+		}
 		echo '<div class="advercio-analysis" data-source="rule"><div class="advercio-analysis__head"><strong>' . esc_html__( 'Content analysis', 'advercio-seo' ) . '</strong> ';
 		Ui::badge( 'rule' );
 		echo ' <button type="button" class="button button-small advercio-analyze">' . esc_html__( 'Analyse', 'advercio-seo' ) . '</button></div><div class="advercio-analysis__body"></div></div>';
@@ -174,11 +196,93 @@ class MetaBox extends AbstractModule {
 			}
 			echo '</div>';
 		}
+		if ( $show_insights ) {
+			echo '<div class="advercio-panel" data-panel="insights" role="tabpanel" hidden>';
+			$this->insights( $post );
+			echo '</div>';
+		}
 		if ( $show_search ) {
 			// Loaded on first open (REST), so live Site Kit requests never slow down the editor.
 			echo '<div class="advercio-panel" data-panel="search" role="tabpanel" hidden><div class="advercio-search-panel" data-loaded="0"><p class="advercio-muted">' . esc_html__( 'Loading search data…', 'advercio-seo' ) . '</p></div></div>';
 		}
 		echo '</div>';
+	}
+
+	/**
+	 * Insights tab: intent, entities, key phrases and internal links (from the saved version).
+	 *
+	 * @param \WP_Post $post Post.
+	 * @return void
+	 */
+	private function insights( $post ) {
+		echo '<p class="description">' . esc_html__( 'Rule-based, from the last saved version. Candidates for you to check, not facts.', 'advercio-seo' ) . '</p>';
+		$focus = (string) Meta::post( $post->ID, 'focus_keyword' );
+		echo '<h4>' . esc_html__( 'Search intent', 'advercio-seo' ) . ' ';
+		Ui::badge( 'rule' );
+		echo '</h4>';
+		if ( '' === $focus ) {
+			echo '<p>' . esc_html__( 'Set a focus keyword to see its likely intent.', 'advercio-seo' ) . '</p>';
+		} else {
+			$intent = Intent::classify( $focus, array( wp_strip_all_tags( get_bloginfo( 'name' ) ) ) );
+			$labels = Intent::labels();
+			/* translators: 1: keyword, 2: intent */
+			echo '<p>' . esc_html( sprintf( __( '"%1$s" looks %2$s.', 'advercio-seo' ), $focus, mb_strtolower( $labels[ $intent['intent'] ], 'UTF-8' ) ) );
+			if ( $intent['signals'] ) {
+				/* translators: %s cue words */
+				echo ' ' . esc_html( sprintf( __( 'Cue words: %s.', 'advercio-seo' ), implode( ', ', $intent['signals'] ) ) );
+			} else {
+				echo ' ' . esc_html__( 'No cue words found, so this is a weak guess.', 'advercio-seo' );
+			}
+			echo '</p>';
+		}
+
+		$text     = Text::plain( (string) $post->post_content );
+		$entities = Entities::extract( $text, 10 );
+		$phrases  = Entities::key_phrases( $text, 8 );
+		echo '<h4>' . esc_html__( 'Entities and key phrases', 'advercio-seo' ) . ' ';
+		Ui::badge( 'rule' );
+		echo '</h4>';
+		if ( ! $entities && ! $phrases ) {
+			echo '<p>' . esc_html__( 'None found yet. Entities need names written with capital letters; key phrases need to repeat.', 'advercio-seo' ) . '</p>';
+		} else {
+			echo '<ul class="advercio-list">';
+			foreach ( $entities as $e ) {
+				echo '<li>' . esc_html( $e['name'] ) . ' <span class="advercio-muted">× ' . (int) $e['count'] . '</span></li>';
+			}
+			foreach ( $phrases as $p ) {
+				echo '<li>' . esc_html( $p['phrase'] ) . ' <span class="advercio-muted">× ' . (int) $p['count'] . '</span></li>';
+			}
+			echo '</ul>';
+		}
+
+		if ( 'publish' === $post->post_status ) {
+			$counts = InternalLinks::counts( $post->ID );
+			echo '<h4>' . esc_html__( 'Internal links', 'advercio-seo' ) . ' ';
+			Ui::badge( 'measured' );
+			echo '</h4>';
+			/* translators: 1: incoming, 2: outgoing */
+			echo '<p>' . esc_html( sprintf( __( '%1$d items link here · this item links to %2$d.', 'advercio-seo' ), $counts['incoming'], $counts['outgoing'] ) );
+			if ( current_user_can( Capabilities::VIEW_REPORTS ) ) {
+				echo ' <a href="' . esc_url(
+					Ui::url(
+						'links',
+						array(
+							'view' => 'suggest',
+							'post' => $post->ID,
+						)
+					)
+				) . '">' . esc_html__( 'Find link opportunities', 'advercio-seo' ) . '</a>';
+			}
+			echo '</p>';
+			$related = InternalLinks::related( $post->ID, 5 );
+			if ( $related ) {
+				echo '<p>' . esc_html__( 'Related items you could link to:', 'advercio-seo' ) . '</p><ul class="advercio-list">';
+				foreach ( $related as $r ) {
+					echo '<li><a href="' . esc_url( (string) get_permalink( $r['id'] ) ) . '" target="_blank" rel="noopener">' . esc_html( get_the_title( $r['id'] ) ) . '</a></li>';
+				}
+				echo '</ul>';
+			}
+		}
 	}
 
 	/**

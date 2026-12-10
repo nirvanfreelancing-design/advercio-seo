@@ -280,6 +280,64 @@
 		scheduleAnalyze( 1200 );
 	} );
 
+	// AI suggestions (only rendered when a site manager has set up AI and recorded consent).
+	var aiOut = box.querySelector( '.advercio-ai__results' );
+	function aiSuggest( btn ) {
+		var name = btn.getAttribute( 'data-ai-field' );
+		var input = box.querySelector( 'input[data-field="' + name + '"], textarea[data-field="' + name + '"]' );
+		if ( ! aiOut || ! input || ! window.wp || ! wp.apiFetch ) {
+			return;
+		}
+		btn.disabled = true;
+		aiOut.innerHTML = '<p class="advercio-muted">' + esc( t.aiWorking ) + '</p>';
+		wp.apiFetch( {
+			path: '/' + cfg.restNamespace + '/ai/suggest',
+			method: 'POST',
+			data: {
+				post_id: parseInt( box.getAttribute( 'data-post-id' ), 10 ) || 0,
+				field: name,
+				title: postTitle(),
+				content: postContent()
+			}
+		} ).then( function ( res ) {
+			var list = document.createElement( 'ul' );
+			list.className = 'advercio-ai__list';
+			( res.suggestions || [] ).forEach( function ( text ) {
+				var li = document.createElement( 'li' );
+				var span = document.createElement( 'span' );
+				span.textContent = text;
+				var use = document.createElement( 'button' );
+				use.type = 'button';
+				use.className = 'button button-small';
+				use.textContent = t.aiUse;
+				use.addEventListener( 'click', function () {
+					input.value = text;
+					input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+					input.focus();
+				} );
+				li.appendChild( span );
+				li.appendChild( document.createTextNode( ' ' ) );
+				li.appendChild( use );
+				list.appendChild( li );
+			} );
+			aiOut.innerHTML = '';
+			var note = document.createElement( 'p' );
+			note.className = 'description';
+			note.textContent = ( t.aiLabel || '' ).replace( '%s', ( res.provider || '' ) + ( res.model ? ' · ' + res.model : '' ) );
+			aiOut.appendChild( note );
+			aiOut.appendChild( list );
+		} ).catch( function ( err ) {
+			aiOut.innerHTML = '<p class="is-error">' + esc( err && err.message ? err.message : t.aiError ) + '</p>';
+		} ).then( function () {
+			btn.disabled = false;
+		} );
+	}
+	box.querySelectorAll( '.advercio-ai-suggest' ).forEach( function ( btn ) {
+		btn.addEventListener( 'click', function () {
+			aiSuggest( btn );
+		} );
+	} );
+
 	// Block editor: the data store fills asynchronously; react to title/content changes.
 	if ( window.wp && wp.data && wp.data.subscribe && editor() ) {
 		var last = '';
