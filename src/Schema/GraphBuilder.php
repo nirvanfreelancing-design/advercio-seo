@@ -10,6 +10,7 @@ namespace Advercio\SEO\Schema;
 use Advercio\SEO\Core\Settings;
 use Advercio\SEO\Frontend\Breadcrumbs;
 use Advercio\SEO\Frontend\Context;
+use Advercio\SEO\Meta\AuthorProfile;
 use Advercio\SEO\Meta\Meta;
 
 defined( 'ABSPATH' ) || exit;
@@ -337,10 +338,7 @@ class GraphBuilder {
 			'name'  => $user->display_name,
 			'url'   => get_author_posts_url( $user->ID ),
 		);
-		if ( $user->user_url ) {
-			$piece['sameAs'] = array( esc_url_raw( $user->user_url ) );
-		}
-		return $piece;
+		return array_merge( $piece, AuthorProfile::schema_properties( $user ) );
 	}
 
 	/**

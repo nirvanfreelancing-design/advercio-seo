@@ -154,6 +154,7 @@ final class Plugin {
 			$classes[] = Admin\Admin::class;
 			$classes[] = Admin\MetaBox::class;
 			$classes[] = Admin\TermFields::class;
+			$classes[] = Admin\UserFields::class;
 		}
 
 		/**
