@@ -44,11 +44,18 @@ class Recommendations {
 	 * @return array<int, array{type:string, post_id:int, reason:string, priority:int}>
 	 */
 	public static function rank( array $items ) {
+		// Keep input order for ties: usort() is not stable before PHP 8.0.
+		foreach ( array_keys( $items ) as $i ) {
+			$items[ $i ]['_order'] = $i;
+		}
 		usort(
 			$items,
 			static function ( $a, $b ) {
 				$cmp = $b['priority'] <=> $a['priority'];
-				return 0 !== $cmp ? $cmp : $b['post_id'] <=> $a['post_id'];
+				if ( 0 === $cmp ) {
+					$cmp = $b['post_id'] <=> $a['post_id'];
+				}
+				return 0 !== $cmp ? $cmp : $a['_order'] <=> $b['_order'];
 			}
 		);
 		$seen = array();
@@ -58,6 +65,7 @@ class Recommendations {
 			if ( isset( $seen[ $key ] ) ) {
 				continue;
 			}
+			unset( $item['_order'] );
 			$seen[ $key ] = true;
 			$out[]        = $item;
 		}

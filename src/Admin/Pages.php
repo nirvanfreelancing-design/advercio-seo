@@ -97,27 +97,6 @@ class Pages {
 		return isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	}
 
-	/**
-	 * Planned-module screen (honest, no mock data).
-	 *
-	 * @param string   $title    Title.
-	 * @param string   $phase    Roadmap phase.
-	 * @param string[] $features Planned features.
-	 * @return void
-	 */
-	private function planned( $title, $phase, array $features ) {
-		Ui::header( $title );
-		Ui::card( __( 'Not available yet', 'advercio-seo' ), 'planned' );
-		/* translators: %s roadmap phase */
-		echo '<p>' . esc_html( sprintf( __( 'This module is scheduled for %s of the Advercio SEO roadmap. No data is shown until it is implemented and connected — Advercio SEO never displays placeholder metrics.', 'advercio-seo' ), $phase ) ) . '</p><ul class="advercio-list">';
-		foreach ( $features as $f ) {
-			echo '<li>' . esc_html( $f ) . '</li>';
-		}
-		echo '</ul>';
-		Ui::card_end();
-		Ui::footer();
-	}
-
 	// ------------------------------------------------------------------
 	// Overview.
 	// ------------------------------------------------------------------
@@ -1974,7 +1953,7 @@ class Pages {
 	 * @return void
 	 */
 	public function links() {
-		( new GrowthScreens( $this->settings ) )->links();
+		( new GrowthScreens() )->links();
 	}
 
 	/**
@@ -1983,7 +1962,7 @@ class Pages {
 	 * @return void
 	 */
 	public function planner() {
-		( new GrowthScreens( $this->settings ) )->planner();
+		( new GrowthScreens() )->planner();
 	}
 
 	/**

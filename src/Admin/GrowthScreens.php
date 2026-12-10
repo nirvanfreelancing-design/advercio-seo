@@ -8,7 +8,6 @@
 namespace Advercio\SEO\Admin;
 
 use Advercio\SEO\Core\Capabilities;
-use Advercio\SEO\Core\Settings;
 use Advercio\SEO\Links\InternalLinks;
 use Advercio\SEO\Links\LinkMonitor;
 use Advercio\SEO\Planner\Recommendations;
@@ -21,22 +20,6 @@ defined( 'ABSPATH' ) || exit;
  * Renderers. Form handlers live in Admin.
  */
 class GrowthScreens {
-
-	/**
-	 * Settings.
-	 *
-	 * @var Settings
-	 */
-	private $settings;
-
-	/**
-	 * Constructor.
-	 *
-	 * @param Settings $settings Settings.
-	 */
-	public function __construct( Settings $settings ) {
-		$this->settings = $settings;
-	}
 
 	/**
 	 * Current page number.
