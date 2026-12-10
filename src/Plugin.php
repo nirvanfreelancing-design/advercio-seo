@@ -143,9 +143,12 @@ final class Plugin {
 			Frontend\RobotsTxt::class,
 			Redirects\RedirectHandler::class,
 			Monitor\NotFoundMonitor::class,
+			Monitor\Availability::class,
 			Rest\RestApi::class,
 			Newsroom\Newsroom::class,
 			Links\LinkMonitor::class,
+			Gsc\Sync::class,
+			Ga4\Sync::class,
 		);
 		if ( is_admin() ) {
 			$classes[] = Admin\Admin::class;

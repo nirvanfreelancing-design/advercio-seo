@@ -111,3 +111,52 @@ tr.is-disabled td { opacity: .55; }
 .advercio-bulk textarea { width: 100%; }
 .advercio-bulk td { vertical-align: top; }
 .nav-tab-wrapper { margin-bottom: 16px; }
+
+/* Charts (single series; see Admin\Charts) */
+.advercio-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.advercio-chart { margin: 0; --series-1: #257de0; --chart-grid: #e6e6e6; --chart-text: #666666; }
+.advercio-chart__title { font-weight: 600; color: #191919; margin: 0 0 6px; }
+.advercio-chart__plot { position: relative; }
+.advercio-chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.advercio-chart svg:focus { outline: 2px solid #2271b1; outline-offset: 2px; }
+.advercio-chart__grid { stroke: var(--chart-grid); stroke-width: 1; }
+.advercio-chart__axis { fill: var(--chart-text); font-size: 11px; }
+.advercio-chart__line { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.advercio-chart__end { fill: var(--series-1); stroke: #fff; stroke-width: 2; }
+.advercio-chart__value { fill: #191919; font-size: 12px; font-weight: 600; }
+.advercio-chart__cross { stroke: #8c8f94; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.advercio-chart__tip { position: absolute; top: 0; transform: translateX(-50%); background: #fff; border: 1px solid #dcdcde; border-radius: 6px; padding: 6px 10px; font-size: 12px; line-height: 1.5; box-shadow: 0 2px 8px rgba(0,0,0,.08); pointer-events: none; white-space: nowrap; }
+.advercio-chart__tip strong, .advercio-chart__tip span { display: block; }
+.advercio-source { color: #50575e; margin: -4px 0 12px; }
+.advercio-change--good { color: #00a32a; }
+.advercio-change--bad { color: #d63638; }
+.advercio-inline-form { display: inline-block; margin: 0 4px 0 0; }
+.advercio-muted { color: #646970; font-size: 12px; }
+
+.advercio-gsc-block {
+	margin: 16px 0 24px;
+}
+
+.advercio-gsc-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 24px;
+	align-items: center;
+	margin-top: 24px;
+	padding-top: 16px;
+	border-top: 1px solid #dcdcde;
+}
+
+.advercio-section-title {
+	margin: 32px 0 8px;
+	font-size: 1.15em;
+}
+
+.advercio-charts--single {
+	grid-template-columns: minmax(320px, 760px);
+}
+.advercio-history { margin-top: 4px; font-size: 12px; }
+.advercio-history summary { cursor: pointer; color: var(--adv-muted, #646970); }
+.advercio-history ul { margin: 4px 0 0 0; }
+.advercio-history li { margin: 0; }
+.advercio-history time { font-variant-numeric: tabular-nums; }

@@ -4,6 +4,26 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and [
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
+### Added
+- Availability monitor (Technical SEO → Availability, hourly job `advercio_seo_availability`): checks robots.txt (reachable, not blocking all crawlers, lists a sitemap), the sitemap index and its child sitemaps in rotation (reachable, valid sitemap XML, entry counts), the homepage and up to 20 important URLs set by the site owner (status, redirects, noindex in meta robots or `X-Robots-Tag`, canonical pointing elsewhere, structured data errors, server response time). Requests only go to the site's own host, at most 12 per run (filter `advercio_seo_availability_max_requests`). A failing URL is retried once and reported only after failing on two runs in a row; a server that can't reach itself gets one loopback warning instead of false outages. Results are cached and shown with their check time; "Check now" runs it on demand. Never changes anything on the site.
+- Audit checks: duplicate meta descriptions, custom canonicals that are not absolute URLs, point to another domain, or point to an unpublished or noindex page.
+- Issue resolution history: every finding records when it was detected, reopened, resolved or ignored, and by whom (`issue_events` table), shown per finding on Technical SEO. Resolved findings show their resolution date. History of closed findings is pruned after a year.
+- Settings `availability_enabled` (on by default) and `monitor_urls`.
+- DB version 5: `issue_events` table.
+- Google Search Console connection (Integrations screen): bring-your-own Google Cloud OAuth client, read-only `webmasters.readonly` scope, PKCE, single-use state bound to the user, refresh token and client secret encrypted at rest (sodium), automatic token refresh, re-authorisation prompt when Google revokes access, property picker with automatic match to the site URL, disconnect with token revocation and optional data deletion.
+- Quota-aware hourly sync: re-fetches the last 4 days every 6 hours (Search Console revises recent data) and backfills older days 7 per run up to the chosen history (28 days to 16 months); backs off for an hour on 429/5xx; keeps 490 days.
+- Search Performance screen: 7 days to 16 months, clicks/impressions/CTR/position with change against the previous period, daily line charts with keyboard-accessible tooltips and a table view, top pages, top queries, rule-based low-CTR opportunities (against the site's own CTR at similar positions) and pages losing clicks. Every figure is labelled with its source and dates.
+- Search Console figures on the Overview screen and a **Search** tab in the post editor meta box (last 28 days for that URL, top queries).
+- Google Analytics 4 (optional): separate read-only grant (`analytics.readonly`) through the same Google OAuth client and redirect URI, property picker (auto-selected when only one), hourly sync of sessions, engaged sessions, engagement time and key events from the **Organic Search** channel, per day and landing page. Shown in its own section of Search Performance (tiles with period comparison, daily chart, top organic landing pages) and in the editor Search tab, never merged with Search Console figures.
+- Shared Google layer: `Google\Client` (one OAuth client), `Google\Grant` (one authorization per service), `Google\Http`, `Google\SyncBase` (quota-aware day scheduler used by both services).
+- `Security\Crypto` helper; `ADVERCIO_SEO_ENCRYPTION_KEY`, `ADVERCIO_SEO_GOOGLE_CLIENT_ID`, `ADVERCIO_SEO_GOOGLE_CLIENT_SECRET` constants; filters `advercio_seo_google_redirect_uri` and `advercio_seo_gsc_max_query_rows`.
+- DB version 4: `gsc_totals`, `gsc_pages`, `gsc_queries`, `gsc_dims`, `ga4_totals`, `ga4_pages` tables.
+
+### Changed
+- Findings about a URL (rather than a post) are keyed by issue type and URL.
+
 ## [0.1.0] - 2026-12-10
 
 ### Added

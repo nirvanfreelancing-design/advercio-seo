@@ -145,6 +145,16 @@ class Ui {
 	}
 
 	/**
+	 * Section heading between cards.
+	 *
+	 * @param string $title Title.
+	 * @return void
+	 */
+	public static function section_title( $title ) {
+		echo '<h2 class="advercio-section-title">' . esc_html( $title ) . '</h2>';
+	}
+
+	/**
 	 * Empty state.
 	 *
 	 * @param string $title Title.
@@ -185,11 +195,11 @@ class Ui {
 	/**
 	 * Render a settings field row.
 	 *
-	 * @param Settings             $settings Settings.
-	 * @param string               $key      Key.
-	 * @param string               $label    Label.
-	 * @param string               $help     Help text.
-	 * @param array<string,string> $options  Options for select/multi.
+	 * @param Settings                 $settings Settings.
+	 * @param string                   $key      Key.
+	 * @param string                   $label    Label.
+	 * @param string                   $help     Help text.
+	 * @param array<int|string,string> $options Options for select/multi.
 	 * @return void
 	 */
 	public static function field( Settings $settings, $key, $label, $help = '', array $options = array() ) {
