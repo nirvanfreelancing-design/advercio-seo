@@ -42,6 +42,10 @@ class Validator {
 				'required'    => array( 'url' ),
 				'recommended' => array(),
 			),
+			'VideoObject'    => array(
+				'required'    => array( 'name', 'thumbnailUrl', 'uploadDate' ),
+				'recommended' => array( 'description' ),
+			),
 		);
 	}
 

@@ -72,6 +72,7 @@ class Settings {
 			'sitemap_taxonomies'       => array( 'list', array( 'category' ) ),
 			'sitemap_images'           => array( 'bool', true ),
 			'sitemap_max_entries'      => array( 'int', 1000 ),
+			'video_seo'                => array( 'bool', false ),
 
 			// Newsroom.
 			'news_enabled'             => array( 'bool', false ),

@@ -975,13 +975,14 @@ class Pages {
 	public function sitemaps() {
 		$s = $this->settings;
 		Ui::header( __( 'Sitemaps', 'advercio-seo' ) );
-		Ui::settings_form( 'sitemaps', array( 'sitemap_enabled', 'sitemap_post_types', 'sitemap_taxonomies', 'sitemap_images' ) );
+		Ui::settings_form( 'sitemaps', array( 'sitemap_enabled', 'sitemap_post_types', 'sitemap_taxonomies', 'sitemap_images', 'video_seo' ) );
 		Ui::card( __( 'XML sitemaps', 'advercio-seo' ) );
 		Ui::field( $s, 'sitemap_enabled', __( 'Enable XML sitemaps (replaces the WordPress core sitemap)', 'advercio-seo' ) );
 		Ui::field( $s, 'sitemap_post_types', __( 'Post types', 'advercio-seo' ), '', $this->post_type_options() );
 		Ui::field( $s, 'sitemap_taxonomies', __( 'Taxonomies', 'advercio-seo' ), '', $this->taxonomy_options() );
 		Ui::field( $s, 'sitemap_images', __( 'Include images (image sitemap extension)', 'advercio-seo' ) );
 		Ui::field( $s, 'sitemap_max_entries', __( 'URLs per sitemap file', 'advercio-seo' ) );
+		Ui::field( $s, 'video_seo', __( 'Video SEO: video sitemap and VideoObject schema', 'advercio-seo' ), __( 'For posts that embed YouTube or Vimeo videos or self-hosted video files. Each video uses the post title and description. YouTube thumbnails are used directly; Vimeo and self-hosted videos need a featured image, otherwise they are left out. Nothing is requested from video platforms.', 'advercio-seo' ) );
 		echo '<p class="description">' . esc_html__( 'Posts set to noindex, password-protected posts and posts canonicalised to another URL are excluded automatically.', 'advercio-seo' ) . '</p>';
 		Ui::card_end();
 		Ui::settings_form_end();
@@ -1000,6 +1001,9 @@ class Pages {
 			}
 			if ( $s->get( 'news_enabled' ) ) {
 				echo '<li><a href="' . esc_url( home_url( '/news-sitemap.xml' ) ) . '" target="_blank" rel="noopener">news-sitemap.xml</a></li>';
+			}
+			if ( $s->get( 'video_seo' ) ) {
+				echo '<li><a href="' . esc_url( home_url( '/video-sitemap.xml' ) ) . '" target="_blank" rel="noopener">video-sitemap.xml</a></li>';
 			}
 			echo '</ul>';
 		}
