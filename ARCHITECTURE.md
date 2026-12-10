@@ -85,7 +85,7 @@ To change the schema, bump `ADVERCIO_SEO_DB_VERSION`, edit `Installer::create_ta
 | 4 | 0.2.0 | GA4 tables |
 | 5 | 0.2.0 | `issue_events` table |
 | 6 | 0.3.0 | `import_sets`, `import_gsc`, `import_ga4` tables (CSV import) |
-| 7 | unreleased | `links.target_id` + index, `tasks` table. Upgrading from < 7 resets the link index so targets are resolved in the hourly batches |
+| 7 | 0.4.0 | `links.target_id` + index, `tasks` table. Upgrading from < 7 resets the link index so targets are resolved in the hourly batches |
 
 ## Scheduled jobs
 

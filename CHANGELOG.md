@@ -4,6 +4,8 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and [
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-10
+
 ### Added
 - **Internal Linking** screen (Phase 8): orphan items (no incoming links from other content), most-linked items, per-item incoming/outgoing counts, link opportunities (other published items that mention the item's focus keyword, related keywords or short title in linkable text) with **Add link**: after approval the first safe occurrence is wrapped in a link (never inside headings, existing links, captions, code or shortcodes), saved as a normal update with a revision, re-indexed and logged. Related items by shared categories/tags and keywords.
 - **Content Growth Planner** (Phase 8): editorial tasks (type, post, assignee, due date, note) where a task about a post can only be assigned to someone who may edit it; content calendar grouped by week with overdue and unscheduled; completed list; assignees can update their own tasks. Rule-based **Recommendations** (overlapping focus keywords, orphan items, missing descriptions, content not updated for a year) with **Add to plan**. **Topic clusters** from focus keywords, keyword words and tags, with pillar and internal link counts.
@@ -19,6 +21,9 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and [
 - The hourly link job indexes up to 1,000 posts per run (was 100), within a 20-second budget.
 - Automatic descriptions skip embed URLs, iframes, video/audio and scripts.
 - Accessibility: higher-contrast muted text; labels for the redirect CSV upload and search fields.
+
+### Fixed
+- The translation template (`languages/advercio-seo.pot`) now includes the strings added in 0.3.0 and 0.4.0 (it had not been regenerated since 0.2.0).
 
 ## [0.3.0] - 2026-12-10
 
