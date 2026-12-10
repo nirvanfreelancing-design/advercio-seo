@@ -4,7 +4,7 @@ Tags: seo, schema, news sitemap, redirects, hindi
 Requires at least: 6.2
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,8 +55,12 @@ Advercio SEO stores 404 request data (URL, referrer, user agent; no IP addresses
 
 == Changelog ==
 
-= 0.2.0 =
+= 0.3.0 =
 * Google Search Console and Google Analytics 4 (organic search) reporting through Site Kit by Google, or from imported CSV exports. No Google Cloud project or OAuth credentials needed.
+* The OAuth client ID / secret setup is removed. Sites that used it in 0.2.0 can remove the old connection from Integrations.
+
+= 0.2.0 =
+* Google Search Console and Google Analytics 4 (organic search) reporting with your own Google OAuth client.
 * Availability monitor for robots.txt, sitemaps, the homepage and important URLs; duplicate-description and canonical audit checks; issue resolution history.
 
 = 0.1.0 =

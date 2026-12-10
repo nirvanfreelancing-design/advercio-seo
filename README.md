@@ -2,7 +2,7 @@
 
 SEO intelligence, newsroom growth and technical monitoring platform for WordPress, built for digital news portals, Hindi and regional-language publishers, bloggers, editorial teams and business sites.
 
-**Status:** `0.2.0` development. Phases 1–3, 6 and 7 complete; Phases 4, 5, 8, 9 and 10 partial. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+**Status:** `0.3.0`. Phases 1–3, 6 and 7 complete; Phases 4, 5, 8, 9 and 10 partial. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
 ## Principles
 
@@ -12,7 +12,7 @@ SEO intelligence, newsroom growth and technical monitoring platform for WordPres
 - **No duplicate output.** If Yoast, Rank Math, AIOSEO, SEOPress, The SEO Framework, Slim SEO or Squirrly is active, frontend output pauses automatically. Admin tools keep working.
 - **Independent.** There is no dependency on any Advercio theme or plugin, and output survives a theme change.
 
-## What works today (v0.2.0)
+## What works today (v0.3.0)
 
 | Area | Features |
 |---|---|

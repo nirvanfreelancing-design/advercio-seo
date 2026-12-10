@@ -4,6 +4,8 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and [
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-10
+
 ### Removed
 - The Google Cloud Console setup steps and the OAuth client ID / client secret fields on the Integrations screen. Site owners no longer need a Google Cloud project, OAuth credentials or billing details. The client is no longer stored in the database (`advercio_seo_google` option).
 
