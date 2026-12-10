@@ -28,6 +28,7 @@ class Installer {
 			'redirects' => $wpdb->prefix . 'advercio_seo_redirects',
 			'not_found' => $wpdb->prefix . 'advercio_seo_404',
 			'issues'    => $wpdb->prefix . 'advercio_seo_issues',
+			'issue_events' => $wpdb->prefix . 'advercio_seo_issue_events',
 			'log'       => $wpdb->prefix . 'advercio_seo_log',
 			'migration' => $wpdb->prefix . 'advercio_seo_migration',
 			'links'     => $wpdb->prefix . 'advercio_seo_links',
@@ -181,6 +182,16 @@ class Installer {
 			UNIQUE KEY issue_hash (issue_hash),
 			KEY status_severity (status,severity),
 			KEY object (object_type,object_id)
+		) $charset;";
+
+		$sql[] = "CREATE TABLE {$t['issue_events']} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			issue_id bigint(20) unsigned NOT NULL,
+			event varchar(12) NOT NULL,
+			user_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			created_at datetime NOT NULL,
+			PRIMARY KEY  (id),
+			KEY issue_id (issue_id)
 		) $charset;";
 
 		$sql[] = "CREATE TABLE {$t['log']} (

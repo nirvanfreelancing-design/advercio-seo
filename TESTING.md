@@ -19,6 +19,8 @@ To check a running site, serve the integration install with PHP's built-in serve
 
 Search Console is tested against a fake Google (`pre_http_request`) in `tests/integration/SearchConsoleTest.php`: token exchange with PKCE, user-bound single-use state, encrypted storage, refresh, `invalid_grant` → re-authorise, 429 backoff, idempotent re-sync, backfill and disconnect with revocation. `tests/integration/Ga4Test.php` covers GA4 the same way: separate grants on one client and callback, scope check, client change disconnecting both, Organic Search filter, sync, reports, quota backoff and revocation.
 
+The availability monitor is tested against a fake site in `tests/integration/AvailabilityTest.php`: healthy run, retry on 5xx, two-strike reporting and resolution with history, re-opening, robots.txt rules, invalid and removed sitemaps, important-URL rotation and the request cap, foreign URLs ignored, loopback failure, the on/off setting, manual status changes with the acting user, and the duplicate-description and canonical audit checks. Robots.txt and sitemap parsing (including external entities) have unit tests in `tests/unit/AvailabilityTest.php`.
+
 ## Not yet covered
 
 - Search Console and GA4 against the real Google APIs: needs an OAuth client and a verified property, so it has to be checked on a real site by the owner.

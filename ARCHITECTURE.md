@@ -38,13 +38,14 @@ Post meta (prefix `_advercio_seo_`): `title, description, focus_keyword, related
 
 Term meta: `title, description, canonical, robots_index`.
 
-### Tables (DB version 4)
+### Tables (DB version 5)
 
 | Table | Purpose | Key indexes |
 |---|---|---|
 | `{prefix}advercio_seo_redirects` | Redirect rules | `source(191)`, `(enabled, match_type)` |
 | `{prefix}advercio_seo_404` | 404 aggregation | unique `url_hash`, `last_seen`, `status` |
-| `{prefix}advercio_seo_issues` | Audit findings lifecycle | unique `issue_hash`, `(status, severity)`, `(object_type, object_id)` |
+| `{prefix}advercio_seo_issues` | Audit and monitor findings lifecycle. `issue_hash` is md5(type, object type, object id), or md5(type, URL) for `object_type = 'url'` | unique `issue_hash`, `(status, severity)`, `(object_type, object_id)` |
+| `{prefix}advercio_seo_issue_events` | Finding history: `opened`, `reopened`, `resolved`, `ignored`, with the acting user (0 = automatic) | `issue_id` |
 | `{prefix}advercio_seo_log` | Activity / audit log (secrets redacted) | `created_at`, `channel` |
 | `{prefix}advercio_seo_migration` | Migration change journal: old and new value of every write, per run | `run_id`, `(object_type, object_id)` |
 | `{prefix}advercio_seo_links` | Links found in published content and their last check result (one row per post + URL) | unique `(post_id, url_hash)`, `url_hash`, `checked_at`, `status_code` |
@@ -65,15 +66,17 @@ To change the schema, bump `ADVERCIO_SEO_DB_VERSION`, edit `Installer::create_ta
 |---|---|---|
 | 1 | 0.1.0 (dev) | Initial tables |
 | 2 | 0.1.0 | `migration` and `links` tables |
-| 3 | Unreleased | Search Console tables |
-| 4 | Unreleased | GA4 tables |
+| 3 | 0.2.0 | Search Console tables |
+| 4 | 0.2.0 | GA4 tables |
+| 5 | 0.2.0 | `issue_events` table |
 
 ## Scheduled jobs
 
 | Hook | Frequency | Work |
 |---|---|---|
 | `advercio_seo_audit` | daily | `Monitor\Auditor::run()`: site checks plus up to 500 recently modified posts. Resolves findings that are no longer observed. |
-| `advercio_seo_daily` | daily | Prunes the 404 log (retention setting) and the activity log (90 days) |
+| `advercio_seo_daily` | daily | Prunes the 404 log (retention setting), the activity log (90 days) and history of closed findings (365 days) |
+| `advercio_seo_availability` | hourly | `Monitor\Availability::run()` when `availability_enabled`: robots.txt, sitemap index, homepage, then up to 3 child sitemaps and the important URLs in rotation; at most 12 requests (each retried once on network error or 5xx); own host only, no redirects followed. Outages are reported after two consecutive failed runs; if nothing answers, one `monitor_loopback` warning is raised and URL findings are left alone. Results are kept in the option `advercio_seo_availability`. |
 | `advercio_seo_gsc_sync` | hourly | `Gsc\Sync::run()` when Search Console is connected: recent 4 days at most every 6 hours, then 7 older days per run until the chosen history is complete; one-hour backoff after 429/5xx; prunes data older than 490 days |
 | `advercio_seo_ga4_sync` | hourly | `Ga4\Sync::run()` when GA4 is connected: same scheduler (recent 3 days every 6 hours, then backfill), two runReport requests per day |
 | `advercio_seo_links` | hourly | `Links\LinkMonitor::run()`: indexes 100 more posts until the site is fully indexed, then (only if `link_check_enabled`) checks up to 25 due URLs, 3 per host, skipping hosts that answered 429/503 in the last hour |

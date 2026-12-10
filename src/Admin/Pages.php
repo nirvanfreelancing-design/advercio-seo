@@ -28,6 +28,7 @@ use Advercio\SEO\Links\LinkMonitor;
 use Advercio\SEO\Migration\Migrator;
 use Advercio\SEO\Meta\Meta;
 use Advercio\SEO\Monitor\Auditor;
+use Advercio\SEO\Monitor\Availability;
 use Advercio\SEO\Monitor\Issues;
 use Advercio\SEO\Monitor\NotFoundMonitor;
 use Advercio\SEO\Redirects\Matcher;
@@ -760,6 +761,8 @@ class Pages {
 		}
 		Ui::card_end();
 
+		$this->availability_card();
+
 		$counts = Issues::counts();
 		Ui::card( __( 'Audit findings', 'advercio-seo' ), 'rule' );
 		echo '<p>';
@@ -785,14 +788,23 @@ class Pages {
 		if ( ! $result['items'] ) {
 			Ui::empty_state( __( 'No findings', 'advercio-seo' ), get_option( 'advercio_seo_last_audit' ) ? __( 'Nothing matches this filter.', 'advercio-seo' ) : __( 'Run the first audit to populate this list.', 'advercio-seo' ) );
 		} else {
+			$history = Issues::history( wp_list_pluck( $result['items'], 'id' ) );
 			echo '<table class="widefat striped advercio-table"><thead><tr><th>' . esc_html__( 'Severity', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Issue', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Suggested fix', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Detected', 'advercio-seo' ) . '</th><th></th></tr></thead><tbody>';
 			foreach ( $result['items'] as $i ) {
 				$url = (string) $i['url'];
 				echo '<tr><td><span class="advercio-sev advercio-sev--' . esc_attr( $i['severity'] ) . '">' . esc_html( $i['severity'] ) . '</span></td><td>' . esc_html( $i['message'] );
 				if ( 'post' === $i['object_type'] && $i['object_id'] ) {
 					echo '<br><a href="' . esc_url( (string) get_edit_post_link( (int) $i['object_id'] ) ) . '">' . esc_html__( 'Edit', 'advercio-seo' ) . '</a> · <a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html__( 'View', 'advercio-seo' ) . '</a>';
+				} elseif ( 'url' === $i['object_type'] && '' !== $url ) {
+					echo '<br><a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html( rawurldecode( $url ) ) . '</a> · <a href="' . esc_url( Ui::url( 'technical', array( 'inspect' => $url ) ) ) . '">' . esc_html__( 'Inspect', 'advercio-seo' ) . '</a>';
 				}
-				echo '</td><td>' . esc_html( (string) $i['suggestion'] ) . '</td><td>' . esc_html( get_date_from_gmt( $i['detected_at'], 'Y-m-d' ) ) . '</td><td>';
+				$this->issue_history( isset( $history[ (int) $i['id'] ] ) ? $history[ (int) $i['id'] ] : array() );
+				echo '</td><td>' . esc_html( (string) $i['suggestion'] ) . '</td><td>' . esc_html( get_date_from_gmt( $i['detected_at'], 'Y-m-d' ) );
+				if ( 'resolved' === $i['status'] && $i['resolved_at'] ) {
+					/* translators: %s date */
+					echo '<br><small>' . esc_html( sprintf( __( 'Resolved %s', 'advercio-seo' ), get_date_from_gmt( $i['resolved_at'], 'Y-m-d' ) ) ) . '</small>';
+				}
+				echo '</td><td>';
 				if ( current_user_can( Capabilities::RUN_AUDITS ) ) {
 					$actions = 'open' === $i['status'] ? array( 'ignore' => __( 'Ignore', 'advercio-seo' ) ) : array( 'reopen' => __( 'Reopen', 'advercio-seo' ) );
 					foreach ( $actions as $do => $label ) {
@@ -807,7 +819,12 @@ class Pages {
 		Ui::card_end();
 
 		if ( current_user_can( Capabilities::MANAGE_SETTINGS ) ) {
-			Ui::settings_form( 'technical', array() );
+			Ui::settings_form( 'technical', array( 'availability_enabled' ) );
+			Ui::card( __( 'Availability monitoring', 'advercio-seo' ) );
+			Ui::field( $this->settings, 'availability_enabled', __( 'Check robots.txt, sitemaps, the homepage and important URLs every hour', 'advercio-seo' ), __( 'Requests go only to this site, at most 12 per run. A URL is reported after failing on two runs in a row.', 'advercio-seo' ) );
+			/* translators: %d max URLs */
+			Ui::field( $this->settings, 'monitor_urls', __( 'Important URLs', 'advercio-seo' ), sprintf( __( 'One URL of this site per line, up to %d. Checked in rotation for availability, noindex, canonical and structured data errors.', 'advercio-seo' ), Availability::MAX_URLS ) );
+			Ui::card_end();
 			Ui::card( __( 'robots.txt', 'advercio-seo' ) );
 			Ui::field( $this->settings, 'robots_txt_custom', __( 'Additional robots.txt rules', 'advercio-seo' ), __( 'Appended to the WordPress virtual robots.txt. Only User-agent, Allow, Disallow, Crawl-delay, Sitemap and Host lines are kept.', 'advercio-seo' ) );
 			echo '<p><a href="' . esc_url( home_url( '/robots.txt' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'View robots.txt', 'advercio-seo' ) . '</a></p>';
@@ -815,6 +832,87 @@ class Pages {
 			Ui::settings_form_end();
 		}
 		Ui::footer();
+	}
+
+	/**
+	 * Availability monitor results.
+	 *
+	 * @return void
+	 */
+	private function availability_card() {
+		$state = Availability::state();
+		Ui::card( __( 'Availability', 'advercio-seo' ), 'measured' );
+		echo '<p>';
+		if ( current_user_can( Capabilities::RUN_AUDITS ) ) {
+			echo '<a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=advercio_seo_check_availability' ), 'advercio_seo_check_availability' ) ) . '">' . esc_html__( 'Check now', 'advercio-seo' ) . '</a> ';
+		}
+		if ( $state['time'] ) {
+			/* translators: 1: time 2: request count */
+			echo '<span class="description">' . esc_html( sprintf( __( 'Last run %1$s · %2$d request(s).', 'advercio-seo' ), wp_date( 'Y-m-d H:i', (int) $state['time'] ), (int) $state['requests'] ) ) . '</span>';
+		}
+		echo '</p>';
+		if ( ! $this->settings->get( 'availability_enabled' ) ) {
+			echo '<p class="is-warning">' . esc_html__( 'Hourly monitoring is off. "Check now" still runs a single check.', 'advercio-seo' ) . '</p>';
+		}
+		if ( $state['loopback_failed'] ) {
+			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'The last run could not reach this site from its own server (loopback request failed). Results below are from earlier runs.', 'advercio-seo' ) . '</p></div>';
+		}
+		if ( ! $state['results'] ) {
+			Ui::empty_state( __( 'Not checked yet', 'advercio-seo' ), __( 'The first check runs within the hour, or run it now.', 'advercio-seo' ) );
+			Ui::card_end();
+			return;
+		}
+		$kinds = array(
+			'robots'  => __( 'robots.txt', 'advercio-seo' ),
+			'sitemap' => __( 'Sitemap', 'advercio-seo' ),
+			'page'    => __( 'Page', 'advercio-seo' ),
+		);
+		$order = array_flip( array_keys( $kinds ) );
+		$rows  = $state['results'];
+		$index = home_url( '/sitemap_index.xml' );
+		uksort(
+			$rows,
+			static function ( $a, $b ) use ( $rows, $order, $index ) {
+				return array( $order[ $rows[ $a ]['kind'] ], $a !== $index, $a ) <=> array( $order[ $rows[ $b ]['kind'] ], $b !== $index, $b );
+			}
+		);
+		echo '<table class="widefat striped advercio-table"><thead><tr><th>' . esc_html__( 'Type', 'advercio-seo' ) . '</th><th>' . esc_html__( 'URL', 'advercio-seo' ) . '</th><th>' . esc_html__( 'HTTP', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Response', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Result', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Checked', 'advercio-seo' ) . '</th></tr></thead><tbody>';
+		foreach ( $rows as $url => $r ) {
+			$result = $r['ok'] ? __( 'OK', 'advercio-seo' ) : __( 'See findings', 'advercio-seo' );
+			if ( $r['notes'] ) {
+				$result .= ' · ' . implode( ' · ', $r['notes'] );
+			}
+			echo '<tr><td>' . esc_html( isset( $kinds[ $r['kind'] ] ) ? $kinds[ $r['kind'] ] : $r['kind'] ) . '</td><td><a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html( rawurldecode( (string) wp_parse_url( $url, PHP_URL_PATH ) . ( wp_parse_url( $url, PHP_URL_QUERY ) ? '?' . wp_parse_url( $url, PHP_URL_QUERY ) : '' ) ) ) . '</a></td><td>' . esc_html( $r['status'] ? (string) $r['status'] : '—' ) . '</td><td>' . esc_html( sprintf( /* translators: %d milliseconds */ __( '%d ms', 'advercio-seo' ), (int) $r['ms'] ) ) . '</td><td class="' . ( $r['ok'] ? 'is-good' : 'is-warning' ) . '">' . esc_html( $result ) . '</td><td>' . esc_html( wp_date( 'Y-m-d H:i', (int) $r['checked'] ) ) . '</td></tr>';
+		}
+		echo '</tbody></table>';
+		echo '<p class="description">' . esc_html__( 'Source: requests from this server to its own URLs. Response time excludes visitors\' network time.', 'advercio-seo' ) . '</p>';
+		Ui::card_end();
+	}
+
+	/**
+	 * Render an issue's lifecycle history.
+	 *
+	 * @param array<int, array{event:string,user_id:int,created_at:string}> $events Events, oldest first.
+	 * @return void
+	 */
+	private function issue_history( array $events ) {
+		if ( ! $events ) {
+			return;
+		}
+		$labels = array(
+			'opened'   => __( 'Detected', 'advercio-seo' ),
+			'reopened' => __( 'Reopened', 'advercio-seo' ),
+			'resolved' => __( 'Resolved', 'advercio-seo' ),
+			'ignored'  => __( 'Ignored', 'advercio-seo' ),
+		);
+		/* translators: %d number of events */
+		echo '<details class="advercio-history"><summary>' . esc_html( sprintf( _n( 'History (%d event)', 'History (%d events)', count( $events ), 'advercio-seo' ), count( $events ) ) ) . '</summary><ul>';
+		foreach ( $events as $e ) {
+			$user = $e['user_id'] ? get_userdata( $e['user_id'] ) : null;
+			$who  = $user ? $user->display_name : ( 'resolved' === $e['event'] ? __( 'no longer detected', 'advercio-seo' ) : __( 'automatic', 'advercio-seo' ) );
+			echo '<li><time>' . esc_html( get_date_from_gmt( $e['created_at'], 'Y-m-d H:i' ) ) . '</time> ' . esc_html( isset( $labels[ $e['event'] ] ) ? $labels[ $e['event'] ] : $e['event'] ) . ' <span class="description">(' . esc_html( $who ) . ')</span></li>';
+		}
+		echo '</ul></details>';
 	}
 
 	/**
@@ -1247,6 +1345,7 @@ class Pages {
 			'daily'   => array( __( 'Maintenance', 'advercio-seo' ), Cron::DAILY, __( 'Prunes the 404 log and activity log by retention settings.', 'advercio-seo' ) ),
 			'sitemap' => array( __( 'Sitemap cache refresh', 'advercio-seo' ), '', __( 'Sitemaps rebuild automatically when content changes; run to force a refresh.', 'advercio-seo' ) ),
 			'links'   => array( __( 'Link index and check', 'advercio-seo' ), Cron::LINKS, __( 'Indexes links in published content; checks them when link checking is enabled. Never edits content.', 'advercio-seo' ) ),
+			'availability' => array( __( 'Availability monitor', 'advercio-seo' ), Cron::AVAIL, __( 'Fetches robots.txt, sitemaps, the homepage and important URLs of this site (at most 12 requests per run).', 'advercio-seo' ) ),
 		);
 		Ui::card( __( 'Jobs', 'advercio-seo' ) );
 		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Job', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Next run', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Description', 'advercio-seo' ) . '</th><th></th></tr></thead><tbody>';

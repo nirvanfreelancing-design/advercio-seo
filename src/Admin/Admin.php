@@ -26,6 +26,7 @@ use Advercio\SEO\Links\LinkMonitor;
 use Advercio\SEO\Meta\Meta;
 use Advercio\SEO\Migration\Migrator;
 use Advercio\SEO\Monitor\Auditor;
+use Advercio\SEO\Monitor\Availability;
 use Advercio\SEO\Monitor\Issues;
 use Advercio\SEO\Monitor\NotFoundMonitor;
 use Advercio\SEO\Redirects\Repository;
@@ -75,6 +76,7 @@ class Admin extends AbstractModule {
 			'404_action'      => 'handle_404_action',
 			'issue_action'    => 'handle_issue_action',
 			'run_audit'       => 'handle_run_audit',
+			'check_availability' => 'handle_check_availability',
 			'run_job'         => 'handle_run_job',
 			'bulk_save'       => 'handle_bulk_save',
 			'migration_start' => 'handle_migration_start',
@@ -434,6 +436,28 @@ class Admin extends AbstractModule {
 	}
 
 	/**
+	 * Run the availability monitor now.
+	 *
+	 * @return void
+	 */
+	public function handle_check_availability() {
+		$this->guard( Capabilities::RUN_AUDITS, 'advercio_seo_check_availability' );
+		$result = null;
+		$ran    = Cron::with_lock(
+			'availability',
+			function () use ( &$result ) {
+				$result = ( new Availability( $this->settings ) )->run();
+			}
+		);
+		if ( ! $ran || ! is_array( $result ) ) {
+			$this->back( 'technical', __( 'An availability check is already running. Try again in a few minutes.', 'advercio-seo' ), 'warning' );
+		}
+		Logger::log( 'info', 'monitor', 'Manual availability check', $result );
+		/* translators: 1: URLs checked 2: findings */
+		$this->back( 'technical', sprintf( __( 'Availability check complete: %1$d URL(s) checked, %2$d finding(s).', 'advercio-seo' ), $result['checked'], $result['issues'] ) );
+	}
+
+	/**
 	 * Manually run a scheduled job.
 	 *
 	 * @return void
@@ -450,6 +474,13 @@ class Admin extends AbstractModule {
 			$cron->run_audit();
 		} elseif ( 'links' === $job ) {
 			( new LinkMonitor( $this->settings ) )->run();
+		} elseif ( 'availability' === $job ) {
+			Cron::with_lock(
+				'availability',
+				function () {
+					( new Availability( $this->settings ) )->run();
+				}
+			);
 		}
 		Logger::log( 'info', 'automation', 'Job run manually', array( 'job' => $job ) );
 		$this->back( 'automation', __( 'Job executed.', 'advercio-seo' ) );

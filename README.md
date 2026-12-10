@@ -2,7 +2,7 @@
 
 SEO intelligence, newsroom growth and technical monitoring platform for WordPress, built for digital news portals, Hindi and regional-language publishers, bloggers, editorial teams and business sites.
 
-**Status:** `0.1.0` development. Phases 1–2 complete, with foundations of Phases 3, 4 and 7 in place. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+**Status:** `0.2.0` development. Phases 1–3, 6 and 7 complete; Phases 4, 5, 8, 9 and 10 partial. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
 ## Principles
 
@@ -12,7 +12,7 @@ SEO intelligence, newsroom growth and technical monitoring platform for WordPres
 - **No duplicate output.** If Yoast, Rank Math, AIOSEO, SEOPress, The SEO Framework, Slim SEO or Squirrly is active, frontend output pauses automatically. Admin tools keep working.
 - **Independent.** There is no dependency on any Advercio theme or plugin, and output survives a theme change.
 
-## What works today (v0.1.0)
+## What works today (v0.2.0)
 
 | Area | Features |
 |---|---|
@@ -24,7 +24,7 @@ SEO intelligence, newsroom growth and technical monitoring platform for WordPres
 | Content analysis | Rule-based and Unicode-aware for Hindi, English and mixed text: grapheme-accurate lengths, danda (।) sentence splitting, keyword placement and density, headings, readability, links, image alt text. Live in the editor via REST. |
 | Newsroom | NewsArticle schema, News sitemap, editorial checklist with each item labelled *Google documentation* or *Best practice*, duplicate-headline detection, update history, correction notes, freshness view |
 | Redirects | 301/302/307/308/410; exact, prefix and regex matching; query-string modes; chain and loop detection; CSV import/export with formula-injection protection; hit counts; open-redirect protection for regex captures |
-| Monitoring | 404 log with aggregated hits and rate limiting; daily technical audit (site and content checks) with severity, suggested fix and open/resolved/ignored lifecycle; live URL inspector with schema validation |
+| Monitoring | 404 log with aggregated hits and rate limiting; daily technical audit (site and content checks, duplicate titles and descriptions, canonical problems) with severity, suggested fix, open/resolved/ignored lifecycle and resolution history; hourly availability monitor for robots.txt, sitemaps, the homepage and important URLs (retries, two-strike reporting, request cap); live URL inspector with schema validation |
 | Migration | Import from **Yoast SEO** and **Rank Math** (post and term fields, template variables, robots, schema type, focus keywords, redirects). Dry-run preview, JSON backup, batched runs with a change journal, verification and rollback that keeps later edits. The other plugin's data is never changed. Also available as `wp advercio-seo migrate`. |
 | Bulk editor | Inline editing of SEO title, description, focus keyword and indexing for many posts at once, with per-post permission checks; only changed fields are saved |
 | Broken links | Index of links in published content (updated on save), opt-in HTTP checking that is batched, rate-limited per host and backs off from throttling hosts; never edits content |

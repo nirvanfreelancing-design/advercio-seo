@@ -155,3 +155,8 @@ tr.is-disabled td { opacity: .55; }
 .advercio-charts--single {
 	grid-template-columns: minmax(320px, 760px);
 }
+.advercio-history { margin-top: 4px; font-size: 12px; }
+.advercio-history summary { cursor: pointer; color: var(--adv-muted, #646970); }
+.advercio-history ul { margin: 4px 0 0 0; }
+.advercio-history li { margin: 0; }
+.advercio-history time { font-variant-numeric: tabular-nums; }

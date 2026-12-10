@@ -143,6 +143,7 @@ final class Plugin {
 			Frontend\RobotsTxt::class,
 			Redirects\RedirectHandler::class,
 			Monitor\NotFoundMonitor::class,
+			Monitor\Availability::class,
 			Rest\RestApi::class,
 			Newsroom\Newsroom::class,
 			Links\LinkMonitor::class,

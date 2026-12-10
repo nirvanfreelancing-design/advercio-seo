@@ -8,6 +8,7 @@
 namespace Advercio\SEO\Core;
 
 use Advercio\SEO\Monitor\Auditor;
+use Advercio\SEO\Monitor\Issues;
 use Advercio\SEO\Monitor\NotFoundMonitor;
 
 defined( 'ABSPATH' ) || exit;
@@ -22,6 +23,7 @@ class Cron extends AbstractModule {
 	const LINKS = 'advercio_seo_links';
 	const GSC   = 'advercio_seo_gsc_sync';
 	const GA4   = 'advercio_seo_ga4_sync';
+	const AVAIL = 'advercio_seo_availability';
 
 	/**
 	 * Module id.
@@ -63,6 +65,9 @@ class Cron extends AbstractModule {
 		if ( ! wp_next_scheduled( self::GA4 ) ) {
 			wp_schedule_event( time() + 30 * MINUTE_IN_SECONDS, 'hourly', self::GA4 );
 		}
+		if ( ! wp_next_scheduled( self::AVAIL ) ) {
+			wp_schedule_event( time() + 5 * MINUTE_IN_SECONDS, 'hourly', self::AVAIL );
+		}
 	}
 
 	/**
@@ -76,6 +81,7 @@ class Cron extends AbstractModule {
 		wp_clear_scheduled_hook( self::LINKS );
 		wp_clear_scheduled_hook( self::GSC );
 		wp_clear_scheduled_hook( self::GA4 );
+		wp_clear_scheduled_hook( self::AVAIL );
 	}
 
 	/**
@@ -89,6 +95,7 @@ class Cron extends AbstractModule {
 			function () {
 				NotFoundMonitor::prune( (int) $this->settings->get( 'log_404_retention_days', 30 ) );
 				Logger::prune( 90 );
+				Issues::prune_history( 365 );
 			}
 		);
 	}
