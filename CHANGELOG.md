@@ -4,7 +4,7 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and [
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-09
+## [0.1.0] - 2026-12-10
 
 ### Added
 - Plugin foundation: modular kernel, PSR-4 autoloader, typed settings, capabilities and SEO Manager role, DB installer (4 tables), activity logger with secret redaction, WP-Cron jobs with locking, SEO-plugin conflict detection.
