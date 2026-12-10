@@ -106,7 +106,7 @@ abstract class SyncBase extends AbstractModule {
 	public static function run( $budget = 7, $backfill_days = 90, $now = null ) {
 		$now      = null === $now ? time() : (int) $now;
 		$property = static::current_property();
-		if ( ! static::service_grant()->is_connected() || '' === $property ) {
+		if ( ! Client::is_enabled() || ! static::service_grant()->is_connected() || '' === $property ) {
 			return array(
 				'days'  => 0,
 				'error' => '',

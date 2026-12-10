@@ -2,7 +2,7 @@
 
 SEO intelligence, newsroom growth and technical monitoring platform for WordPress, built for digital news portals, Hindi and regional-language publishers, bloggers, editorial teams and business sites.
 
-**Status:** `0.2.0` development. Phases 1–3, 6 and 7 complete; Phases 4, 5, 8, 9 and 10 partial. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+**Status:** `0.3.0`. Phases 1–3, 6 and 7 complete; Phases 4, 5, 8, 9 and 10 partial. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
 ## Principles
 
@@ -12,7 +12,7 @@ SEO intelligence, newsroom growth and technical monitoring platform for WordPres
 - **No duplicate output.** If Yoast, Rank Math, AIOSEO, SEOPress, The SEO Framework, Slim SEO or Squirrly is active, frontend output pauses automatically. Admin tools keep working.
 - **Independent.** There is no dependency on any Advercio theme or plugin, and output survives a theme change.
 
-## What works today (v0.2.0)
+## What works today (v0.3.0)
 
 | Area | Features |
 |---|---|
@@ -28,7 +28,7 @@ SEO intelligence, newsroom growth and technical monitoring platform for WordPres
 | Migration | Import from **Yoast SEO** and **Rank Math** (post and term fields, template variables, robots, schema type, focus keywords, redirects). Dry-run preview, JSON backup, batched runs with a change journal, verification and rollback that keeps later edits. The other plugin's data is never changed. Also available as `wp advercio-seo migrate`. |
 | Bulk editor | Inline editing of SEO title, description, focus keyword and indexing for many posts at once, with per-post permission checks; only changed fields are saved |
 | Broken links | Index of links in published content (updated on save), opt-in HTTP checking that is batched, rate-limited per host and backs off from throttling hosts; never edits content |
-| Search Console | Connect your own Google OAuth client (read-only, encrypted tokens), quota-aware hourly sync, Search Performance dashboard with charts, top pages and queries, rule-based low-CTR opportunities and declining pages, per-post figures in the editor. Optional GA4: organic-search sessions, engagement and key events per landing page, shown separately. Setup: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md). |
+| Search Console & GA4 | No Google Cloud project or OAuth credentials needed. Live data through **Site Kit by Google**: separate Search Console and GA4 statuses, clicks, impressions, CTR, average position, top pages and queries, plus GA4 Organic Search sessions, engagement and key events. Site Kit's permissions apply. Alternatively, **CSV import** of Search Console and GA4 exports with validation, preview, duplicate detection and import history. Live and imported data are labelled and never mixed. Per-post figures appear in the editor. Setup: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md). |
 | WP-CLI | `wp advercio-seo migrate | rollback | backup | audit | flush-sitemaps` |
 | Admin | 19-screen dashboard, Organic Growth Command Center, automation center, activity log, roles (incl. **SEO Manager**), granular capabilities |
 

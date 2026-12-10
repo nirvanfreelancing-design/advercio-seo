@@ -24,10 +24,25 @@ abstract class IntegrationTestCase extends TestCase {
 			wp_delete_post( $id, true );
 		}
 		$this->created_posts = array();
+		remove_all_filters( 'advercio_seo_direct_oauth_enabled' );
+		remove_all_filters( 'advercio_seo_direct_oauth_client' );
 		delete_option( \Advercio\SEO\Core\Settings::OPTION );
 		Plugin::instance()->settings()->flush();
 		wp_set_current_user( 0 );
 		parent::tearDown();
+	}
+
+	/**
+	 * Switch the (normally disabled) direct Google OAuth connection on with a test client.
+	 */
+	protected function enable_direct_oauth() {
+		add_filter( 'advercio_seo_direct_oauth_enabled', '__return_true' );
+		add_filter(
+			'advercio_seo_direct_oauth_client',
+			static function () {
+				return array( 'id' => '123-abc.apps.googleusercontent.com', 'secret' => 'client-secret-value' );
+			}
+		);
 	}
 
 	/**

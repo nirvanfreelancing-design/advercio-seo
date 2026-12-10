@@ -7,6 +7,7 @@
 
 namespace Advercio\SEO\Rest;
 
+use Advercio\SEO\Admin\SearchPanel;
 use Advercio\SEO\Analysis\ContentAnalyzer;
 use Advercio\SEO\Core\AbstractModule;
 use Advercio\SEO\Core\Capabilities;
@@ -102,6 +103,18 @@ class RestApi extends AbstractModule {
 
 		register_rest_route(
 			self::NS,
+			'/search-panel/(?P<id>\d+)',
+			array(
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => array( $this, 'search_panel' ),
+				'permission_callback' => static function ( \WP_REST_Request $r ) {
+					return current_user_can( Capabilities::VIEW_REPORTS ) && current_user_can( 'edit_post', (int) $r['id'] );
+				},
+			)
+		);
+
+		register_rest_route(
+			self::NS,
 			'/issues',
 			array(
 				'methods'             => \WP_REST_Server::READABLE,
@@ -183,6 +196,20 @@ class RestApi extends AbstractModule {
 				'history' => Newsroom::history( $post->ID ),
 			)
 		);
+	}
+
+	/**
+	 * "Search" tab HTML for a published post (Site Kit, direct or imported data).
+	 *
+	 * @param \WP_REST_Request $r Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function search_panel( \WP_REST_Request $r ) {
+		$post = get_post( (int) $r['id'] );
+		if ( ! $post || 'publish' !== $post->post_status ) {
+			return new \WP_Error( 'not_found', __( 'Post not found or not published.', 'advercio-seo' ), array( 'status' => 404 ) );
+		}
+		return rest_ensure_response( array( 'html' => SearchPanel::render( $post ) ) );
 	}
 
 	/**

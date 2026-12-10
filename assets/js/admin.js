@@ -159,6 +159,25 @@
 		} );
 	} );
 
+	// Search tab: load per-URL Google data on first open.
+	function loadSearchPanel() {
+		var target = box.querySelector( '.advercio-search-panel' );
+		if ( ! target || target.getAttribute( 'data-loaded' ) !== '0' || ! window.wp || ! wp.apiFetch ) {
+			return;
+		}
+		target.setAttribute( 'data-loaded', '1' );
+		wp.apiFetch( {
+			path: '/' + cfg.restNamespace + '/search-panel/' + ( parseInt( box.getAttribute( 'data-post-id' ), 10 ) || 0 )
+		} ).then( function ( res ) {
+			target.innerHTML = res && res.html ? res.html : '';
+		} ).catch( function () {
+			target.innerHTML = '<p class="is-error">' + esc( t.searchError ) + '</p>';
+		} );
+	}
+	box.querySelectorAll( '.advercio-tab[data-tab="search"]' ).forEach( function ( tab ) {
+		tab.addEventListener( 'click', loadSearchPanel );
+	} );
+
 	function editor() {
 		return window.wp && wp.data && wp.data.select && wp.data.select( 'core/editor' );
 	}

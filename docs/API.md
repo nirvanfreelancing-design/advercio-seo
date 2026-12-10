@@ -6,6 +6,7 @@
 |---|---|---|---|
 | `/analyze` | POST | `advercio_seo_edit_meta` (+ `edit_post` when `post_id` given) | Rule-based analysis. Body: `post_id, title, description, content, keyword, slug`. Returns `checks[]` (`id, group, status: good\|ok\|problem, message, source: rule`), `summary`, `stats`, `source: "rule-based"`. |
 | `/checklist/{id}` | GET | edit SEO for post | Newsroom checklist items (`status: pass\|warn\|fail`, `basis: google-doc\|best-practice`) and update history |
+| `/search-panel/{id}` | GET | `advercio_seo_view_reports` + `edit_post` | HTML of the editor **Search** tab for a published post: live Site Kit data for the current user, else imported page-level datasets (or the direct connection when switched on). |
 | `/issues` | GET | `advercio_seo_view_reports` | Audit findings. Params: `status`, `severity`, `page`. Includes `counts`. |
 | `/audit` | POST | `advercio_seo_run_audits` | Runs the audit now. Returns 409 if one is already running. |
 
@@ -20,7 +21,7 @@ Post and term SEO meta are also exposed through the core REST API (`meta._adverc
 ## Actions
 
 - `advercio_seo_loaded( Plugin $plugin )`: after modules are registered.
-- `advercio_seo_audit`, `advercio_seo_daily`, `advercio_seo_links`, `advercio_seo_gsc_sync`, `advercio_seo_ga4_sync`, `advercio_seo_availability`: cron hooks.
+- `advercio_seo_audit`, `advercio_seo_daily`, `advercio_seo_links`, `advercio_seo_gsc_sync`, `advercio_seo_ga4_sync` (direct connection only), `advercio_seo_availability`: cron hooks.
 
 ## Filters
 
@@ -38,7 +39,11 @@ Post and term SEO meta are also exposed through the core REST API (`meta._adverc
 | `advercio_seo_conflicting_plugins` | `string[]` detected plugin labels |
 | `advercio_seo_frontend_output` | `bool` |
 | `advercio_seo_migration_sources` | `array<string, Migration\Source>` keyed by id |
-| `advercio_seo_google_redirect_uri` | `string` OAuth redirect URI for Search Console and GA4 (must match the Google client) |
+| `advercio_seo_sitekit_environment` | `array{installed:bool, active:bool, version:string}` what Advercio knows about Site Kit (tests, unusual installs) |
+| `advercio_seo_sitekit_cache_ttl` | `int` seconds Site Kit data is cached per user (default 3600) |
+| `advercio_seo_direct_oauth_enabled` | `bool` switch the direct Google OAuth connection on (default off) |
+| `advercio_seo_direct_oauth_client` | `array{id:string, secret:string}` server-side OAuth client for the direct connection |
+| `advercio_seo_google_redirect_uri` | `string` OAuth redirect URI of the direct connection (must match the Google client) |
 | `advercio_seo_availability_max_requests` | `int` HTTP requests per availability run (default 12, clamped to 1–50) |
 | `advercio_seo_gsc_max_query_rows` | `int` page + query rows stored per day (default 50,000; each 25,000 is one API request) |
 
@@ -46,7 +51,8 @@ Post and term SEO meta are also exposed through the core REST API (`meta._adverc
 
 | Constant | Purpose |
 |---|---|
-| `ADVERCIO_SEO_GOOGLE_CLIENT_ID`, `ADVERCIO_SEO_GOOGLE_CLIENT_SECRET` | Google OAuth client (Search Console and GA4) instead of entering it in admin |
+| `ADVERCIO_SEO_DIRECT_OAUTH` | `true` switches the (future, Advercio-managed) direct Google connection on. Off by default |
+| `ADVERCIO_SEO_GOOGLE_CLIENT_ID`, `ADVERCIO_SEO_GOOGLE_CLIENT_SECRET` | OAuth client for the direct connection (server-side only; ignored unless `ADVERCIO_SEO_DIRECT_OAUTH` is true) |
 | `ADVERCIO_SEO_ENCRYPTION_KEY` | Key for encrypting stored secrets (default: derived from `AUTH_SALT`) |
 
 ## WP-CLI
