@@ -146,6 +146,7 @@ final class Plugin {
 			Rest\RestApi::class,
 			Newsroom\Newsroom::class,
 			Links\LinkMonitor::class,
+			Gsc\Sync::class,
 		);
 		if ( is_admin() ) {
 			$classes[] = Admin\Admin::class;

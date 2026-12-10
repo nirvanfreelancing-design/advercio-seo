@@ -43,7 +43,7 @@ No. It only reads that data. Values already set in Advercio SEO are kept unless 
 
 = Does Advercio SEO contact external services? =
 
-Only when you turn it on. The broken-link checker is off by default; when enabled it sends HEAD/GET requests to the URLs linked from your published content. The URL inspector requests pages on your own site only. No data is sent to Advercio.
+Only when you turn it on. The broken-link checker is off by default; when enabled it sends HEAD/GET requests to the URLs linked from your published content. The URL inspector requests pages on your own site only. If you connect Google Search Console, the site talks to Google (oauth2.googleapis.com and www.googleapis.com) with your own OAuth client to read Search Console data; nothing is sent to Google about your visitors. No data is sent to Advercio.
 
 = Is my data deleted when I uninstall? =
 
@@ -51,7 +51,7 @@ Only if you enable "Delete all Advercio SEO data when the plugin is uninstalled"
 
 == Privacy ==
 
-Advercio SEO stores 404 request data (URL, referrer, user agent; no IP addresses) for the retention period you choose, and an activity log of administrative actions with secrets redacted. It sets no cookies on the frontend.
+Advercio SEO stores 404 request data (URL, referrer, user agent; no IP addresses) for the retention period you choose, and an activity log of administrative actions with secrets redacted. It sets no cookies on the frontend. When Search Console is connected it stores Google's aggregated search figures (pages, queries, clicks, impressions, positions) for up to 490 days, and an encrypted Google authorization that you can revoke by disconnecting.
 
 == Changelog ==
 

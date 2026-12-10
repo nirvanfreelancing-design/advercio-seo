@@ -8,18 +8,18 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-09T16:01:48+00:00\n"
+"POT-Creation-Date: 2026-12-10T07:09:16+00:00\n"
 "Project-Id-Version: Advercio SEO 0.1.0\n"
-"Report-Msgid-Bugs-To: https://github.com/nirvanfreelancing-design/advercio-seo/issues\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/advercio-seo\n"
 "X-Domain: advercio-seo\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
 #: advercio-seo.php:3
-#: src/Admin/Admin.php:118
-#: src/Admin/Admin.php:119
-#: src/Admin/Admin.php:129
-#: src/Admin/MetaBox.php:53
+#: src/Admin/Admin.php:127
+#: src/Admin/Admin.php:128
+#: src/Admin/Admin.php:138
+#: src/Admin/MetaBox.php:56
 #: src/Admin/TermFields.php:67
 msgid "Advercio SEO"
 msgstr ""
@@ -43,1901 +43,2359 @@ msgstr ""
 msgid "Advercio SEO requires PHP 7.4 or newer."
 msgstr ""
 
-#: src/Admin/Admin.php:88
+#: src/Admin/Admin.php:97
 msgid "Overview"
 msgstr ""
 
-#: src/Admin/Admin.php:89
-#: src/Admin/Pages.php:191
+#: src/Admin/Admin.php:98
+#: src/Admin/Pages.php:194
 msgid "SEO Settings"
 msgstr ""
 
-#: src/Admin/Admin.php:90
-#: src/Admin/Pages.php:548
+#: src/Admin/Admin.php:99
+#: src/Admin/Pages.php:561
 msgid "Content Optimization"
 msgstr ""
 
-#: src/Admin/Admin.php:91
-#: src/Admin/Pages.php:603
+#: src/Admin/Admin.php:100
+#: src/Admin/Pages.php:616
 msgid "Keyword Intelligence"
 msgstr ""
 
-#: src/Admin/Admin.php:92
-#: src/Admin/Pages.php:662
+#: src/Admin/Admin.php:101
+#: src/Admin/Pages.php:675
 msgid "Newsroom SEO"
 msgstr ""
 
-#: src/Admin/Admin.php:93
-#: src/Admin/Pages.php:1327
+#: src/Admin/Admin.php:102
+#: src/Admin/Pages.php:1551
 msgid "Search Performance"
 msgstr ""
 
-#: src/Admin/Admin.php:94
-#: src/Admin/Pages.php:729
+#: src/Admin/Admin.php:103
+#: src/Admin/Pages.php:742
 msgid "Technical SEO"
 msgstr ""
 
-#: src/Admin/Admin.php:95
-#: src/Admin/Pages.php:858
+#: src/Admin/Admin.php:104
+#: src/Admin/Pages.php:871
 msgid "Sitemaps"
 msgstr ""
 
-#: src/Admin/Admin.php:96
-#: src/Admin/Pages.php:898
+#: src/Admin/Admin.php:105
+#: src/Admin/Pages.php:911
 msgid "Schema Manager"
 msgstr ""
 
-#: src/Admin/Admin.php:97
-#: src/Admin/Pages.php:1346
+#: src/Admin/Admin.php:106
+#: src/Admin/Pages.php:1725
 msgid "Internal Linking"
 msgstr ""
 
-#: src/Admin/Admin.php:98
-#: src/Admin/Pages.php:1186
+#: src/Admin/Admin.php:107
+#: src/Admin/Pages.php:1199
 msgid "Image SEO"
 msgstr ""
 
-#: src/Admin/Admin.php:99
-#: src/Admin/Pages.php:931
+#: src/Admin/Admin.php:108
+#: src/Admin/Pages.php:944
 msgid "Redirect Manager"
 msgstr ""
 
-#: src/Admin/Admin.php:100
-#: src/Admin/Pages.php:1059
+#: src/Admin/Admin.php:109
+#: src/Admin/Pages.php:1072
 msgid "Broken Links & 404s"
 msgstr ""
 
-#: src/Admin/Admin.php:101
-#: src/Admin/Pages.php:1363
+#: src/Admin/Admin.php:110
+#: src/Admin/Pages.php:1742
 msgid "Content Growth Planner"
 msgstr ""
 
-#: src/Admin/Admin.php:102
-#: src/Admin/Pages.php:1379
+#: src/Admin/Admin.php:111
+#: src/Admin/Pages.php:1758
 msgid "AI Assistant"
 msgstr ""
 
-#: src/Admin/Admin.php:103
-#: src/Admin/Pages.php:1224
+#: src/Admin/Admin.php:112
+#: src/Admin/Pages.php:1237
 msgid "Automation Center"
 msgstr ""
 
-#: src/Admin/Admin.php:104
-#: src/Admin/Pages.php:1269
+#: src/Admin/Admin.php:113
+#: src/Admin/Pages.php:1282
 msgid "Reports & Activity"
 msgstr ""
 
-#: src/Admin/Admin.php:105
-#: src/Admin/Pages.php:1295
+#: src/Admin/Admin.php:114
+#: src/Admin/Pages.php:1308
 msgid "Integrations"
 msgstr ""
 
-#: src/Admin/Admin.php:106
-#: src/Admin/Admin.php:210
-#: src/Admin/Pages.php:497
+#: src/Admin/Admin.php:115
+#: src/Admin/Admin.php:219
+#: src/Admin/Pages.php:510
 msgid "Settings"
 msgstr ""
 
-#: src/Admin/Admin.php:162
+#: src/Admin/Admin.php:171
 msgid "Analysing…"
 msgstr ""
 
-#: src/Admin/Admin.php:163
+#: src/Admin/Admin.php:172
 msgid "Analysis failed. Your changes are not affected."
 msgstr ""
 
-#: src/Admin/Admin.php:164
+#: src/Admin/Admin.php:173
 msgid "Passed"
 msgstr ""
 
-#: src/Admin/Admin.php:165
+#: src/Admin/Admin.php:174
 msgid "Improvements"
 msgstr ""
 
-#: src/Admin/Admin.php:166
+#: src/Admin/Admin.php:175
 msgid "Problems"
 msgstr ""
 
-#: src/Admin/Admin.php:167
+#: src/Admin/Admin.php:176
 msgid "characters"
 msgstr ""
 
-#: src/Admin/Admin.php:168
+#: src/Admin/Admin.php:177
 msgid "Running audit…"
 msgstr ""
 
 #. translators: %s plugin list
-#: src/Admin/Admin.php:196
+#: src/Admin/Admin.php:205
 #, php-format
 msgid "Advercio SEO detected another active SEO plugin (%s). To prevent duplicate titles, canonicals, schema and sitemaps, Advercio SEO frontend output is paused. Admin tools, redirects and monitoring keep working."
 msgstr ""
 
-#: src/Admin/Admin.php:223
+#: src/Admin/Admin.php:232
+#: src/Admin/Admin.php:691
 msgid "You do not have permission to do that."
 msgstr ""
 
-#: src/Admin/Admin.php:261
+#: src/Admin/Admin.php:270
 msgid "Settings saved."
 msgstr ""
 
-#: src/Admin/Admin.php:289
+#: src/Admin/Admin.php:298
 msgid "Redirect saved."
 msgstr ""
 
-#: src/Admin/Admin.php:300
+#: src/Admin/Admin.php:309
 msgid "Redirect deleted."
 msgstr ""
 
-#: src/Admin/Admin.php:315
+#: src/Admin/Admin.php:324
 msgid "Redirect updated."
 msgstr ""
 
-#: src/Admin/Admin.php:340
+#: src/Admin/Admin.php:349
 msgid "No file uploaded."
 msgstr ""
 
-#: src/Admin/Admin.php:343
+#: src/Admin/Admin.php:352
 msgid "File too large (2 MB max)."
 msgstr ""
 
 #. translators: 1: imported 2: skipped
-#: src/Admin/Admin.php:348
+#: src/Admin/Admin.php:357
 #, php-format
 msgid "Imported %1$d redirect(s), skipped %2$d."
 msgstr ""
 
-#: src/Admin/Admin.php:366
+#: src/Admin/Admin.php:375
 msgid "404 log cleared."
 msgstr ""
 
-#: src/Admin/Admin.php:370
+#: src/Admin/Admin.php:379
 msgid "404 entry updated."
 msgstr ""
 
-#: src/Admin/Admin.php:390
+#: src/Admin/Admin.php:399
 msgid "Issue updated."
 msgstr ""
 
-#: src/Admin/Admin.php:408
+#: src/Admin/Admin.php:417
 msgid "An audit is already running. Try again in a few minutes."
 msgstr ""
 
 #. translators: 1: issues 2: resolved
-#: src/Admin/Admin.php:412
+#: src/Admin/Admin.php:421
 #, php-format
 msgid "Audit complete: %1$d open finding(s), %2$d resolved since last run."
 msgstr ""
 
-#: src/Admin/Admin.php:434
+#: src/Admin/Admin.php:443
 msgid "Job executed."
 msgstr ""
 
 #. translators: 1: saved 2: denied
-#: src/Admin/Admin.php:483
+#: src/Admin/Admin.php:492
 #, php-format
 msgid "Updated %1$d post(s). %2$d skipped (no permission)."
 msgstr ""
 
-#: src/Admin/Admin.php:498
+#: src/Admin/Admin.php:507
 msgid "Please confirm that you have downloaded a backup first."
 msgstr ""
 
-#: src/Admin/Admin.php:547
+#: src/Admin/Admin.php:556
 msgid "Migration complete. Review the verification below."
 msgstr ""
 
-#: src/Admin/Admin.php:547
+#: src/Admin/Admin.php:556
 msgid "Migration in progress…"
 msgstr ""
 
 #. translators: 1: restored 2: kept
-#: src/Admin/Admin.php:569
+#: src/Admin/Admin.php:578
 #, php-format
 msgid "Rolled back: %1$d value(s) restored, %2$d kept because they were edited after the migration."
 msgstr ""
 
 #. translators: %d posts
-#: src/Admin/Admin.php:609
+#: src/Admin/Admin.php:618
 #, php-format
 msgid "Indexed links in %d post(s). Remaining posts are indexed hourly."
 msgstr ""
 
-#: src/Admin/Admin.php:613
+#: src/Admin/Admin.php:622
 msgid "Link checking is turned off."
 msgstr ""
 
 #. translators: %d urls
-#: src/Admin/Admin.php:624
+#: src/Admin/Admin.php:633
 #, php-format
 msgid "Checked %d URL(s)."
 msgstr ""
 
-#: src/Admin/Admin.php:628
+#: src/Admin/Admin.php:637
 msgid "URL queued for re-checking."
 msgstr ""
 
-#: src/Admin/Admin.php:630
+#: src/Admin/Admin.php:639
 msgid "Unknown action."
+msgstr ""
+
+#: src/Admin/Admin.php:650
+msgid "The OAuth client is defined in wp-config.php."
+msgstr ""
+
+#: src/Admin/Admin.php:658
+msgid "OAuth client saved. Now connect your Google account."
+msgstr ""
+
+#: src/Admin/Admin.php:697
+msgid "Connection cancelled on Google’s consent screen."
+msgstr ""
+
+#: src/Admin/Admin.php:697
+msgid "Google returned an error:"
+msgstr ""
+
+#. translators: %s property
+#: src/Admin/Admin.php:710
+#, php-format
+msgid "Connected. Property %s was selected because it matches this site. Data appears after the first sync."
+msgstr ""
+
+#: src/Admin/Admin.php:713
+msgid "Connected. Choose the Search Console property for this site."
+msgstr ""
+
+#: src/Admin/Admin.php:729
+msgid "That property is not available to the connected Google account."
+msgstr ""
+
+#: src/Admin/Admin.php:732
+msgid "Property saved. Data appears after the first sync."
+msgstr ""
+
+#: src/Admin/Admin.php:760
+msgid "A sync is already running."
+msgstr ""
+
+#. translators: %d days
+#: src/Admin/Admin.php:766
+#, php-format
+msgid "Synced %d day(s) of Search Console data."
+msgstr ""
+
+#: src/Admin/Admin.php:768
+msgid "Older days continue to sync in the background every hour."
+msgstr ""
+
+#: src/Admin/Admin.php:788
+msgid "Search Console disconnected and access revoked at Google."
+msgstr ""
+
+#: src/Admin/Charts.php:100
+#: src/Admin/MetaBox.php:212
+#: src/Admin/MetaBox.php:218
+#: src/Admin/Pages.php:1496
+#: src/Admin/Pages.php:1616
+#: src/Admin/Pages.php:1635
+#: src/Admin/Pages.php:1705
+msgid "Clicks"
+msgstr ""
+
+#: src/Admin/Charts.php:101
+#: src/Admin/MetaBox.php:213
+#: src/Admin/MetaBox.php:218
+#: src/Admin/Pages.php:1497
+#: src/Admin/Pages.php:1617
+#: src/Admin/Pages.php:1635
+#: src/Admin/Pages.php:1657
+#: src/Admin/Pages.php:1705
+msgid "Impressions"
+msgstr ""
+
+#: src/Admin/Charts.php:102
+#: src/Admin/MetaBox.php:214
+msgid "CTR"
+msgstr ""
+
+#: src/Admin/Charts.php:103
+msgid "Avg. position"
 msgstr ""
 
 #: src/Admin/Inspector.php:40
 msgid "Only URLs on this site can be inspected."
 msgstr ""
 
-#: src/Admin/MetaBox.php:70
+#: src/Admin/MetaBox.php:73
 msgid "SEO"
 msgstr ""
 
-#: src/Admin/MetaBox.php:71
+#: src/Admin/MetaBox.php:74
 msgid "Social"
 msgstr ""
 
-#: src/Admin/MetaBox.php:72
+#: src/Admin/MetaBox.php:75
 msgid "Advanced"
 msgstr ""
 
-#: src/Admin/MetaBox.php:75
+#: src/Admin/MetaBox.php:78
 msgid "Newsroom"
 msgstr ""
 
-#: src/Admin/MetaBox.php:88
+#: src/Admin/MetaBox.php:82
+#: src/Admin/Pages.php:1035
+#: src/Admin/Pages.php:1090
+msgid "Search"
+msgstr ""
+
+#: src/Admin/MetaBox.php:95
 msgid "Approximate preview. Search engines may rewrite titles and snippets."
 msgstr ""
 
 #. translators: %s: list of template variables
-#: src/Admin/MetaBox.php:90
+#: src/Admin/MetaBox.php:97
 #, php-format
 msgid "Empty = title format from settings. Supports %s."
 msgstr ""
 
-#: src/Admin/MetaBox.php:91
-#: src/Admin/Pages.php:320
+#: src/Admin/MetaBox.php:98
+#: src/Admin/Pages.php:323
 #: src/Admin/TermFields.php:63
 msgid "SEO title"
 msgstr ""
 
-#: src/Admin/MetaBox.php:92
-#: src/Admin/Pages.php:320
-#: src/Admin/Pages.php:814
+#: src/Admin/MetaBox.php:99
+#: src/Admin/Pages.php:323
+#: src/Admin/Pages.php:827
 #: src/Admin/TermFields.php:64
 msgid "Meta description"
 msgstr ""
 
-#: src/Admin/MetaBox.php:93
-#: src/Admin/Pages.php:320
-#: src/Admin/Pages.php:637
+#: src/Admin/MetaBox.php:100
+#: src/Admin/Pages.php:323
+#: src/Admin/Pages.php:650
 msgid "Focus keyword"
 msgstr ""
 
-#: src/Admin/MetaBox.php:93
+#: src/Admin/MetaBox.php:100
 msgid "Hindi, English or mixed keywords are supported."
 msgstr ""
 
-#: src/Admin/MetaBox.php:94
+#: src/Admin/MetaBox.php:101
 msgid "Related keywords (comma separated)"
 msgstr ""
 
-#: src/Admin/MetaBox.php:95
+#: src/Admin/MetaBox.php:102
 msgid "Content analysis"
 msgstr ""
 
-#: src/Admin/MetaBox.php:97
+#: src/Admin/MetaBox.php:104
 msgid "Analyse"
 msgstr ""
 
-#: src/Admin/MetaBox.php:102
+#: src/Admin/MetaBox.php:109
 msgid "Open Graph title"
 msgstr ""
 
-#: src/Admin/MetaBox.php:103
+#: src/Admin/MetaBox.php:110
 msgid "Open Graph description"
 msgstr ""
 
-#: src/Admin/MetaBox.php:104
+#: src/Admin/MetaBox.php:111
 msgid "Open Graph image URL"
 msgstr ""
 
-#: src/Admin/MetaBox.php:104
+#: src/Admin/MetaBox.php:111
 msgid "Empty = featured image, then the default sharing image."
 msgstr ""
 
-#: src/Admin/MetaBox.php:105
+#: src/Admin/MetaBox.php:112
 msgid "Twitter/X title"
 msgstr ""
 
-#: src/Admin/MetaBox.php:106
+#: src/Admin/MetaBox.php:113
 msgid "Twitter/X description"
 msgstr ""
 
-#: src/Admin/MetaBox.php:111
+#: src/Admin/MetaBox.php:118
 #: src/Admin/TermFields.php:65
 msgid "Canonical URL"
 msgstr ""
 
-#: src/Admin/MetaBox.php:111
+#: src/Admin/MetaBox.php:118
 msgid "Empty = this post’s permalink."
 msgstr ""
 
-#: src/Admin/MetaBox.php:114
+#: src/Admin/MetaBox.php:121
 msgid "Search engine indexing"
 msgstr ""
 
-#: src/Admin/MetaBox.php:117
+#: src/Admin/MetaBox.php:124
 #: src/Admin/TermFields.php:81
 msgid "Default (index)"
 msgstr ""
 
-#: src/Admin/MetaBox.php:124
+#: src/Admin/MetaBox.php:131
 msgid "Follow links"
 msgstr ""
 
-#: src/Admin/MetaBox.php:127
+#: src/Admin/MetaBox.php:134
 msgid "Default (follow)"
 msgstr ""
 
-#: src/Admin/MetaBox.php:134
+#: src/Admin/MetaBox.php:141
 msgid "Schema type"
 msgstr ""
 
-#: src/Admin/MetaBox.php:137
-#: src/Admin/Pages.php:322
+#: src/Admin/MetaBox.php:144
+#: src/Admin/Pages.php:325
 msgid "Default"
 msgstr ""
 
-#: src/Admin/MetaBox.php:141
+#: src/Admin/MetaBox.php:148
 msgid "WebPage only"
 msgstr ""
 
-#: src/Admin/MetaBox.php:142
+#: src/Admin/MetaBox.php:149
 msgid "No article schema"
 msgstr ""
 
-#: src/Admin/MetaBox.php:145
+#: src/Admin/MetaBox.php:152
 msgid "Breadcrumb title"
 msgstr ""
 
-#: src/Admin/MetaBox.php:151
+#: src/Admin/MetaBox.php:158
 msgid "Exclude from the Google News sitemap"
 msgstr ""
 
-#: src/Admin/MetaBox.php:152
+#: src/Admin/MetaBox.php:159
 msgid "Correction / update note (internal record)"
 msgstr ""
 
-#: src/Admin/MetaBox.php:153
+#: src/Admin/MetaBox.php:160
 msgid "Editorial checklist"
 msgstr ""
 
-#: src/Admin/MetaBox.php:161
+#: src/Admin/MetaBox.php:168
 msgid "Checklist reflects the last saved version."
 msgstr ""
 
-#: src/Admin/MetaBox.php:164
+#: src/Admin/MetaBox.php:171
 msgid "Update history"
 msgstr ""
 
-#: src/Admin/Pages.php:95
+#: src/Admin/MetaBox.php:197
+msgid "No Search Console data has been synced yet."
+msgstr ""
+
+#. translators: 1: start date 2: end date
+#: src/Admin/MetaBox.php:205
+#, php-format
+msgid "Google Search Console, %1$s to %2$s."
+msgstr ""
+
+#: src/Admin/MetaBox.php:207
+msgid "Google reported no impressions for this URL in this period."
+msgstr ""
+
+#: src/Admin/MetaBox.php:215
+#: src/Admin/Pages.php:1499
+#: src/Admin/Pages.php:1619
+msgid "Average position"
+msgstr ""
+
+#: src/Admin/MetaBox.php:218
+#: src/Admin/Pages.php:1648
+msgid "Top queries"
+msgstr ""
+
+#: src/Admin/MetaBox.php:218
+#: src/Admin/Pages.php:1705
+msgid "Query"
+msgstr ""
+
+#: src/Admin/MetaBox.php:218
+#: src/Admin/Pages.php:1635
+#: src/Admin/Pages.php:1657
+#: src/Admin/Pages.php:1705
+msgid "Position"
+msgstr ""
+
+#: src/Admin/Pages.php:100
 msgid "Not available yet"
 msgstr ""
 
 #. translators: %s roadmap phase
-#: src/Admin/Pages.php:97
+#: src/Admin/Pages.php:102
 #, php-format
 msgid "This module is scheduled for %s of the Advercio SEO roadmap. No data is shown until it is implemented and connected — Advercio SEO never displays placeholder metrics."
 msgstr ""
 
-#: src/Admin/Pages.php:116
+#: src/Admin/Pages.php:121
 msgid "Organic Growth Command Center"
 msgstr ""
 
-#: src/Admin/Pages.php:116
+#: src/Admin/Pages.php:121
 msgid "Real data from this site. Connected-service metrics appear once integrations are connected."
 msgstr ""
 
-#: src/Admin/Pages.php:123
+#: src/Admin/Pages.php:128
 msgid "Critical issues"
 msgstr ""
 
-#: src/Admin/Pages.php:124
+#: src/Admin/Pages.php:129
 msgid "Errors"
 msgstr ""
 
-#: src/Admin/Pages.php:125
+#: src/Admin/Pages.php:130
 msgid "Warnings"
 msgstr ""
 
-#: src/Admin/Pages.php:126
+#: src/Admin/Pages.php:131
 msgid "Open 404 URLs"
 msgstr ""
 
-#: src/Admin/Pages.php:127
+#: src/Admin/Pages.php:132
 msgid "Redirects"
 msgstr ""
 
-#: src/Admin/Pages.php:131
-msgid "Search performance"
-msgstr ""
-
-#: src/Admin/Pages.php:132
-msgid "Google Search Console is not connected"
-msgstr ""
-
-#: src/Admin/Pages.php:132
-msgid "Clicks, impressions, CTR and average position will appear here, labelled with their source and reporting date, after connecting Search Console (roadmap Phase 6)."
-msgstr ""
-
-#: src/Admin/Pages.php:135
+#: src/Admin/Pages.php:138
 msgid "Technical health"
 msgstr ""
 
 #. translators: %s human time diff
-#: src/Admin/Pages.php:138
+#: src/Admin/Pages.php:141
 #, php-format
 msgid "Last audit: %s ago."
 msgstr ""
 
-#: src/Admin/Pages.php:140
+#: src/Admin/Pages.php:143
 msgid "No audit has run yet."
 msgstr ""
 
-#: src/Admin/Pages.php:148
-#: src/Admin/Pages.php:747
+#: src/Admin/Pages.php:151
+#: src/Admin/Pages.php:760
 msgid "Run audit now"
 msgstr ""
 
-#: src/Admin/Pages.php:154
+#: src/Admin/Pages.php:157
 msgid "Frontend output"
 msgstr ""
 
-#: src/Admin/Pages.php:156
+#: src/Admin/Pages.php:159
 msgid "Advercio SEO is generating titles, meta tags, canonical URLs, schema and sitemaps."
 msgstr ""
 
 #. translators: %s plugin names
-#: src/Admin/Pages.php:159
+#: src/Admin/Pages.php:162
 #, php-format
 msgid "Paused because %s is active. Use Settings → Compatibility to force output after migrating."
 msgstr ""
 
-#: src/Admin/Pages.php:161
+#: src/Admin/Pages.php:164
 msgid "View sitemap index"
 msgstr ""
 
-#: src/Admin/Pages.php:164
+#: src/Admin/Pages.php:167
 msgid "Recent SEO changes"
 msgstr ""
 
-#: src/Admin/Pages.php:167
-#: src/Admin/Pages.php:1273
+#: src/Admin/Pages.php:170
+#: src/Admin/Pages.php:1286
 msgid "No activity yet"
 msgstr ""
 
-#: src/Admin/Pages.php:167
+#: src/Admin/Pages.php:170
 msgid "Settings changes, redirects and audits are logged here."
 msgstr ""
 
-#: src/Admin/Pages.php:191
+#: src/Admin/Pages.php:194
 msgid "Defaults apply only where a post or term has no manual value. Manual values are never overwritten."
 msgstr ""
 
-#: src/Admin/Pages.php:194
+#: src/Admin/Pages.php:197
 msgid "Titles & descriptions"
 msgstr ""
 
-#: src/Admin/Pages.php:195
+#: src/Admin/Pages.php:198
 msgid "Title separator"
 msgstr ""
 
 #. translators: %s: list of template variables
-#: src/Admin/Pages.php:197
+#: src/Admin/Pages.php:200
 #, php-format
 msgid "Variables: %s"
 msgstr ""
 
-#: src/Admin/Pages.php:198
+#: src/Admin/Pages.php:201
 msgid "Posts & pages title format"
 msgstr ""
 
-#: src/Admin/Pages.php:199
+#: src/Admin/Pages.php:202
 msgid "Archive title format"
 msgstr ""
 
-#: src/Admin/Pages.php:200
+#: src/Admin/Pages.php:203
 msgid "Homepage title"
 msgstr ""
 
-#: src/Admin/Pages.php:200
+#: src/Admin/Pages.php:203
 msgid "Leave empty to use the WordPress default."
 msgstr ""
 
-#: src/Admin/Pages.php:201
+#: src/Admin/Pages.php:204
 msgid "Homepage meta description"
 msgstr ""
 
-#: src/Admin/Pages.php:202
+#: src/Admin/Pages.php:205
 msgid "Generate a description from the excerpt/content when none is set"
 msgstr ""
 
-#: src/Admin/Pages.php:205
+#: src/Admin/Pages.php:208
 msgid "Site identity (publisher)"
 msgstr ""
 
-#: src/Admin/Pages.php:209
+#: src/Admin/Pages.php:212
 msgid "This site represents"
 msgstr ""
 
-#: src/Admin/Pages.php:212
+#: src/Admin/Pages.php:215
 msgid "An organization"
 msgstr ""
 
-#: src/Admin/Pages.php:213
+#: src/Admin/Pages.php:216
 msgid "A person"
 msgstr ""
 
-#: src/Admin/Pages.php:216
+#: src/Admin/Pages.php:219
 msgid "Organization name"
 msgstr ""
 
-#: src/Admin/Pages.php:217
+#: src/Admin/Pages.php:220
 msgid "Organization logo URL"
 msgstr ""
 
-#: src/Admin/Pages.php:217
+#: src/Admin/Pages.php:220
 msgid "Falls back to the theme custom logo."
 msgstr ""
 
-#: src/Admin/Pages.php:218
+#: src/Admin/Pages.php:221
 msgid "Person name"
 msgstr ""
 
-#: src/Admin/Pages.php:219
+#: src/Admin/Pages.php:222
 msgid "Official social profiles (one URL per line)"
 msgstr ""
 
-#: src/Admin/Pages.php:222
+#: src/Admin/Pages.php:225
 msgid "Social sharing"
 msgstr ""
 
-#: src/Admin/Pages.php:223
+#: src/Admin/Pages.php:226
 msgid "Output Open Graph tags"
 msgstr ""
 
-#: src/Admin/Pages.php:224
+#: src/Admin/Pages.php:227
 msgid "Output Twitter/X card tags"
 msgstr ""
 
-#: src/Admin/Pages.php:225
+#: src/Admin/Pages.php:228
 msgid "Default sharing image URL"
 msgstr ""
 
-#: src/Admin/Pages.php:226
+#: src/Admin/Pages.php:229
 msgid "Twitter/X username"
 msgstr ""
 
-#: src/Admin/Pages.php:227
+#: src/Admin/Pages.php:230
 msgid "Facebook App ID"
 msgstr ""
 
-#: src/Admin/Pages.php:230
+#: src/Admin/Pages.php:233
 msgid "Indexing defaults"
 msgstr ""
 
-#: src/Admin/Pages.php:231
+#: src/Admin/Pages.php:234
 msgid "noindex internal search results"
 msgstr ""
 
-#: src/Admin/Pages.php:232
+#: src/Admin/Pages.php:235
 msgid "noindex author archives"
 msgstr ""
 
-#: src/Admin/Pages.php:233
+#: src/Admin/Pages.php:236
 msgid "noindex date archives"
 msgstr ""
 
-#: src/Admin/Pages.php:234
+#: src/Admin/Pages.php:237
 msgid "noindex paginated archive pages (page 2+)"
 msgstr ""
 
-#: src/Admin/Pages.php:234
+#: src/Admin/Pages.php:237
 msgid "Usually not recommended; Google can index paginated pages."
 msgstr ""
 
-#: src/Admin/Pages.php:235
+#: src/Admin/Pages.php:238
 msgid "noindex attachment pages"
 msgstr ""
 
-#: src/Admin/Pages.php:236
+#: src/Admin/Pages.php:239
 msgid "Allow large image previews (max-image-preview:large)"
 msgstr ""
 
-#: src/Admin/Pages.php:236
+#: src/Admin/Pages.php:239
 msgid "Required for large images in Google Discover."
 msgstr ""
 
-#: src/Admin/Pages.php:283
-#: src/Admin/Pages.php:549
+#: src/Admin/Pages.php:286
+#: src/Admin/Pages.php:562
 msgid "Bulk editor"
 msgstr ""
 
-#: src/Admin/Pages.php:285
+#: src/Admin/Pages.php:288
 msgid "All types"
 msgstr ""
 
-#: src/Admin/Pages.php:289
+#: src/Admin/Pages.php:292
 msgid "All content"
 msgstr ""
 
-#: src/Admin/Pages.php:291
+#: src/Admin/Pages.php:294
 msgid "Missing SEO title"
 msgstr ""
 
-#: src/Admin/Pages.php:292
+#: src/Admin/Pages.php:295
 msgid "Missing description"
 msgstr ""
 
-#: src/Admin/Pages.php:293
+#: src/Admin/Pages.php:296
 msgid "Missing focus keyword"
 msgstr ""
 
-#: src/Admin/Pages.php:297
+#: src/Admin/Pages.php:300
 msgid "Search titles"
 msgstr ""
 
-#: src/Admin/Pages.php:297
+#: src/Admin/Pages.php:300
 msgid "Filter"
 msgstr ""
 
-#: src/Admin/Pages.php:300
+#: src/Admin/Pages.php:303
 msgid "No matching content"
 msgstr ""
 
-#: src/Admin/Pages.php:300
+#: src/Admin/Pages.php:303
 msgid "Change the filters to see more posts."
 msgstr ""
 
 #. translators: %s: list of template variables
-#: src/Admin/Pages.php:318
+#: src/Admin/Pages.php:321
 #, php-format
 msgid "Only fields you change are saved. Titles support variables such as %s. Empty fields fall back to your templates."
 msgstr ""
 
-#: src/Admin/Pages.php:320
+#: src/Admin/Pages.php:323
 msgid "Post"
 msgstr ""
 
-#: src/Admin/Pages.php:320
+#: src/Admin/Pages.php:323
 #: src/Admin/TermFields.php:79
 msgid "Indexing"
 msgstr ""
 
-#: src/Admin/Pages.php:332
-#: src/Admin/Pages.php:587
+#: src/Admin/Pages.php:335
+#: src/Admin/Pages.php:600
 msgid "(no title)"
 msgstr ""
 
-#: src/Admin/Pages.php:351
+#: src/Admin/Pages.php:354
 #: src/Admin/Ui.php:181
 msgid "Save changes"
 msgstr ""
 
-#: src/Admin/Pages.php:369
+#: src/Admin/Pages.php:372
 msgid "Backup"
 msgstr ""
 
-#: src/Admin/Pages.php:370
+#: src/Admin/Pages.php:373
 msgid "Download every Advercio SEO value (post and term SEO fields, redirects and settings) as JSON before importing. Other plugins’ data is never changed by Advercio SEO."
 msgstr ""
 
-#: src/Admin/Pages.php:371
+#: src/Admin/Pages.php:374
 msgid "Download JSON backup"
 msgstr ""
 
-#: src/Admin/Pages.php:377
+#: src/Admin/Pages.php:380
 msgid "Migration run"
 msgstr ""
 
-#. translators: %s stage
+#: src/Admin/Pages.php:383
+msgid "Posts with source data"
+msgstr ""
+
+#: src/Admin/Pages.php:384
+#: src/Admin/Pages.php:478
+msgid "Values written"
+msgstr ""
+
+#: src/Admin/Pages.php:385
+msgid "Kept (already set in Advercio SEO)"
+msgstr ""
+
+#: src/Admin/Pages.php:386
+msgid "Already identical"
+msgstr ""
+
 #: src/Admin/Pages.php:387
+msgid "Terms with source data"
+msgstr ""
+
+#: src/Admin/Pages.php:388
+msgid "Redirects imported"
+msgstr ""
+
+#: src/Admin/Pages.php:389
+msgid "Redirects skipped (invalid or duplicate)"
+msgstr ""
+
+#: src/Admin/Pages.php:390
+msgid "Values with unsupported variables removed"
+msgstr ""
+
+#. translators: %s stage
+#: src/Admin/Pages.php:400
 #, php-format
 msgid "Stage: %s. Continuing automatically…"
 msgstr ""
 
-#: src/Admin/Pages.php:388
+#: src/Admin/Pages.php:401
 msgid "Continue migration"
 msgstr ""
 
 #. translators: 1: intact 2: total 3: changed
-#: src/Admin/Pages.php:393
+#: src/Admin/Pages.php:406
 #, php-format
 msgid "Verification: %1$d of %2$d written values are in place; %3$d changed since."
 msgstr ""
 
-#: src/Admin/Pages.php:398
+#: src/Admin/Pages.php:411
 msgid "Import from another SEO plugin"
 msgstr ""
 
-#: src/Admin/Pages.php:399
+#: src/Admin/Pages.php:412
 msgid "Start with a dry run. It reads the other plugin’s data and shows what would be imported without writing anything. Existing Advercio SEO values are kept unless you choose to overwrite them."
 msgstr ""
 
-#: src/Admin/Pages.php:400
-#: src/Admin/Pages.php:465
-#: src/Admin/Pages.php:960
-#: src/Admin/Pages.php:1030
+#: src/Admin/Pages.php:413
+#: src/Admin/Pages.php:478
+#: src/Admin/Pages.php:973
+#: src/Admin/Pages.php:1043
 msgid "Source"
 msgstr ""
 
-#: src/Admin/Pages.php:410
+#: src/Admin/Pages.php:423
 msgid "Dry run"
 msgstr ""
 
 #. translators: %s plugin
-#: src/Admin/Pages.php:419
+#: src/Admin/Pages.php:432
 #, php-format
 msgid "Dry run: %s"
 msgstr ""
 
 #. translators: %s plugin
-#: src/Admin/Pages.php:422
+#: src/Admin/Pages.php:435
 #, php-format
 msgid "No %s data was found in this site’s database."
 msgstr ""
 
-#: src/Admin/Pages.php:423
+#: src/Admin/Pages.php:436
 msgid "Nothing to import"
 msgstr ""
 
 #. translators: 1: posts 2: with existing values 3: terms 4: redirects
-#: src/Admin/Pages.php:426
+#: src/Admin/Pages.php:439
 #, php-format
 msgid "%1$d post(s) with data (%2$d already have some Advercio values), %3$d term(s), %4$d redirect(s)."
 msgstr ""
 
-#: src/Admin/Pages.php:427
+#: src/Admin/Pages.php:440
 msgid "Field"
 msgstr ""
 
-#: src/Admin/Pages.php:427
+#: src/Admin/Pages.php:440
 msgid "Posts with a value"
 msgstr ""
 
-#: src/Admin/Pages.php:427
+#: src/Admin/Pages.php:440
 msgid "Already set in Advercio SEO"
 msgstr ""
 
 #. translators: %d notes
-#: src/Admin/Pages.php:434
+#: src/Admin/Pages.php:447
 #, php-format
 msgid "%d value(s) use template variables Advercio SEO does not support; those variables will be removed."
 msgstr ""
 
-#: src/Admin/Pages.php:437
+#: src/Admin/Pages.php:450
 msgid "Sample of converted values"
 msgstr ""
 
-#: src/Admin/Pages.php:449
+#: src/Admin/Pages.php:462
 msgid "Import category and tag SEO data"
 msgstr ""
 
-#: src/Admin/Pages.php:450
+#: src/Admin/Pages.php:463
 msgid "Import redirects (invalid or duplicate rules are skipped)"
 msgstr ""
 
-#: src/Admin/Pages.php:451
+#: src/Admin/Pages.php:464
 msgid "Overwrite values already set in Advercio SEO"
 msgstr ""
 
-#: src/Admin/Pages.php:452
+#: src/Admin/Pages.php:465
 msgid "I have downloaded a backup"
 msgstr ""
 
-#: src/Admin/Pages.php:453
+#: src/Admin/Pages.php:466
 msgid "Start migration"
 msgstr ""
 
-#: src/Admin/Pages.php:455
+#: src/Admin/Pages.php:468
 msgid "After migrating, check a few posts, then deactivate the other plugin. Advercio SEO keeps its own frontend output paused while another SEO plugin is active."
 msgstr ""
 
-#: src/Admin/Pages.php:461
+#: src/Admin/Pages.php:474
 msgid "Migration history"
 msgstr ""
 
-#: src/Admin/Pages.php:463
+#: src/Admin/Pages.php:476
 msgid "No migrations yet"
 msgstr ""
 
-#: src/Admin/Pages.php:463
+#: src/Admin/Pages.php:476
 msgid "Runs appear here with verification, a change journal and rollback."
 msgstr ""
 
-#: src/Admin/Pages.php:465
+#: src/Admin/Pages.php:478
 msgid "Run"
 msgstr ""
 
-#: src/Admin/Pages.php:465
+#: src/Admin/Pages.php:478
+#: src/Admin/Pages.php:1408
 msgid "Status"
 msgstr ""
 
-#: src/Admin/Pages.php:465
-msgid "Values written"
-msgstr ""
-
-#: src/Admin/Pages.php:475
+#: src/Admin/Pages.php:488
 msgid "redirects"
 msgstr ""
 
-#: src/Admin/Pages.php:476
+#: src/Admin/Pages.php:489
 msgid "Journal (JSON)"
 msgstr ""
 
-#: src/Admin/Pages.php:480
+#: src/Admin/Pages.php:493
 msgid "Roll back this migration? Values edited since the migration are kept."
 msgstr ""
 
-#: src/Admin/Pages.php:480
+#: src/Admin/Pages.php:493
 msgid "Roll back"
 msgstr ""
 
-#: src/Admin/Pages.php:498
+#: src/Admin/Pages.php:511
 msgid "General"
 msgstr ""
 
-#: src/Admin/Pages.php:498
+#: src/Admin/Pages.php:511
 msgid "Import, backup & migration"
 msgstr ""
 
-#: src/Admin/Pages.php:505
+#: src/Admin/Pages.php:518
 msgid "Compatibility"
 msgstr ""
 
 #. translators: %s plugins
-#: src/Admin/Pages.php:508
+#: src/Admin/Pages.php:521
 #, php-format
 msgid "Detected SEO plugins: %s"
 msgstr ""
 
-#: src/Admin/Pages.php:508
+#: src/Admin/Pages.php:521
 #: src/Monitor/Auditor.php:72
 msgid "No other SEO plugin detected."
 msgstr ""
 
-#: src/Admin/Pages.php:509
+#: src/Admin/Pages.php:522
 msgid "Force Advercio SEO frontend output even when another SEO plugin is active"
 msgstr ""
 
-#: src/Admin/Pages.php:509
+#: src/Admin/Pages.php:522
 msgid "Only enable after migrating and disabling the other plugin’s output, otherwise pages get duplicate tags."
 msgstr ""
 
-#: src/Admin/Pages.php:511
+#: src/Admin/Pages.php:524
 msgid "Breadcrumbs"
 msgstr ""
 
-#: src/Admin/Pages.php:512
+#: src/Admin/Pages.php:525
 msgid "Enable breadcrumbs (template tag, shortcode and BreadcrumbList schema)"
 msgstr ""
 
-#: src/Admin/Pages.php:513
+#: src/Admin/Pages.php:526
 msgid "Separator"
 msgstr ""
 
-#: src/Admin/Pages.php:514
+#: src/Admin/Pages.php:527
 msgid "Home label"
 msgstr ""
 
-#: src/Admin/Pages.php:517
+#: src/Admin/Pages.php:530
 msgid "Monitoring"
 msgstr ""
 
-#: src/Admin/Pages.php:518
+#: src/Admin/Pages.php:531
 msgid "Run the technical audit daily"
 msgstr ""
 
-#: src/Admin/Pages.php:519
+#: src/Admin/Pages.php:532
 msgid "404 log retention (days)"
 msgstr ""
 
-#: src/Admin/Pages.php:521
+#: src/Admin/Pages.php:534
 msgid "Data"
 msgstr ""
 
-#: src/Admin/Pages.php:522
+#: src/Admin/Pages.php:535
 msgid "Delete all Advercio SEO data when the plugin is uninstalled"
 msgstr ""
 
-#: src/Admin/Pages.php:522
+#: src/Admin/Pages.php:535
 msgid "Off by default. Post SEO metadata is kept unless this is enabled."
 msgstr ""
 
-#: src/Admin/Pages.php:524
+#: src/Admin/Pages.php:537
 msgid "Roles & permissions"
 msgstr ""
 
-#: src/Admin/Pages.php:525
+#: src/Admin/Pages.php:538
 msgid "Role"
 msgstr ""
 
-#: src/Admin/Pages.php:525
+#: src/Admin/Pages.php:538
 msgid "Capabilities"
 msgstr ""
 
-#: src/Admin/Pages.php:548
+#: src/Admin/Pages.php:561
 msgid "Published content missing SEO metadata. Open a post to see its full rule-based analysis."
 msgstr ""
 
-#: src/Admin/Pages.php:549
+#: src/Admin/Pages.php:562
 msgid "Missing metadata"
 msgstr ""
 
-#: src/Admin/Pages.php:557
+#: src/Admin/Pages.php:570
 msgid "No meta description"
 msgstr ""
 
-#: src/Admin/Pages.php:558
+#: src/Admin/Pages.php:571
 msgid "No focus keyword"
 msgstr ""
 
-#: src/Admin/Pages.php:559
+#: src/Admin/Pages.php:572
 msgid "No custom SEO title"
 msgstr ""
 
-#: src/Admin/Pages.php:582
+#: src/Admin/Pages.php:595
 msgid "Nothing to fix here"
 msgstr ""
 
-#: src/Admin/Pages.php:582
+#: src/Admin/Pages.php:595
 msgid "All published content has this field set."
 msgstr ""
 
-#: src/Admin/Pages.php:584
-#: src/Admin/Pages.php:813
+#: src/Admin/Pages.php:597
+#: src/Admin/Pages.php:826
 msgid "Title"
 msgstr ""
 
-#: src/Admin/Pages.php:584
-#: src/Admin/Pages.php:962
+#: src/Admin/Pages.php:597
+#: src/Admin/Pages.php:975
 msgid "Type"
 msgstr ""
 
-#: src/Admin/Pages.php:584
+#: src/Admin/Pages.php:597
 msgid "Modified"
 msgstr ""
 
-#: src/Admin/Pages.php:603
+#: src/Admin/Pages.php:616
 msgid "Built from focus keywords editors assigned. Search volume and difficulty require a licensed data provider and are never estimated."
 msgstr ""
 
-#: src/Admin/Pages.php:618
+#: src/Admin/Pages.php:631
 msgid "Possible keyword cannibalisation"
 msgstr ""
 
-#: src/Admin/Pages.php:620
+#: src/Admin/Pages.php:633
 msgid "No overlaps found"
 msgstr ""
 
-#: src/Admin/Pages.php:620
+#: src/Admin/Pages.php:633
 msgid "No two published items share the same focus keyword."
 msgstr ""
 
-#: src/Admin/Pages.php:622
+#: src/Admin/Pages.php:635
 msgid "These published items target the same focus keyword and may compete with each other. Consider consolidating or differentiating intent."
 msgstr ""
 
-#: src/Admin/Pages.php:633
+#: src/Admin/Pages.php:646
 msgid "Keyword map"
 msgstr ""
 
-#: src/Admin/Pages.php:635
+#: src/Admin/Pages.php:648
 msgid "No focus keywords yet"
 msgstr ""
 
-#: src/Admin/Pages.php:635
+#: src/Admin/Pages.php:648
 msgid "Set a focus keyword in the Advercio SEO box when editing content."
 msgstr ""
 
-#: src/Admin/Pages.php:637
+#: src/Admin/Pages.php:650
 msgid "Items"
 msgstr ""
 
-#: src/Admin/Pages.php:645
+#: src/Admin/Pages.php:658
 msgid "Search volume, difficulty & trends"
 msgstr ""
 
-#: src/Admin/Pages.php:646
+#: src/Admin/Pages.php:659
 msgid "No keyword data provider connected"
 msgstr ""
 
-#: src/Admin/Pages.php:646
+#: src/Admin/Pages.php:659
 msgid "Search Console queries (Phase 6) and licensed providers / Keyword Planner (Phase 5) will populate verified metrics here. Advercio SEO never invents volumes."
 msgstr ""
 
-#: src/Admin/Pages.php:662
+#: src/Admin/Pages.php:675
 msgid "Google News sitemap, NewsArticle schema, editorial checklist and freshness tracking."
 msgstr ""
 
-#: src/Admin/Pages.php:666
+#: src/Admin/Pages.php:679
 msgid "Newsroom configuration"
 msgstr ""
 
-#: src/Admin/Pages.php:667
+#: src/Admin/Pages.php:680
 msgid "Enable newsroom features (News sitemap + NewsArticle schema)"
 msgstr ""
 
-#: src/Admin/Pages.php:668
+#: src/Admin/Pages.php:681
 msgid "Publication name"
 msgstr ""
 
-#: src/Admin/Pages.php:668
+#: src/Admin/Pages.php:681
 msgid "Must match the publication name used in Google News."
 msgstr ""
 
-#: src/Admin/Pages.php:669
+#: src/Admin/Pages.php:682
 msgid "Publication language (ISO 639, e.g. hi, en)"
 msgstr ""
 
-#: src/Admin/Pages.php:669
+#: src/Admin/Pages.php:682
 msgid "Empty = derived from the site language."
 msgstr ""
 
-#: src/Admin/Pages.php:670
+#: src/Admin/Pages.php:683
 msgid "Post types in the News sitemap"
 msgstr ""
 
-#: src/Admin/Pages.php:671
+#: src/Admin/Pages.php:684
 msgid "Post types using NewsArticle schema"
 msgstr ""
 
-#: src/Admin/Pages.php:673
+#: src/Admin/Pages.php:686
 msgid "View News sitemap"
 msgstr ""
 
-#: src/Admin/Pages.php:673
+#: src/Admin/Pages.php:686
 msgid "contains articles published in the last 48 hours."
 msgstr ""
 
-#: src/Admin/Pages.php:679
+#: src/Admin/Pages.php:692
 msgid "Freshness: latest articles"
 msgstr ""
 
-#: src/Admin/Pages.php:689
+#: src/Admin/Pages.php:702
 msgid "No published articles"
 msgstr ""
 
-#: src/Admin/Pages.php:689
+#: src/Admin/Pages.php:702
 msgid "Articles of the selected post types will be listed here."
 msgstr ""
 
-#: src/Admin/Pages.php:691
+#: src/Admin/Pages.php:704
 msgid "Headline"
 msgstr ""
 
-#: src/Admin/Pages.php:691
+#: src/Admin/Pages.php:704
 msgid "Published"
 msgstr ""
 
-#: src/Admin/Pages.php:691
+#: src/Admin/Pages.php:704
 msgid "Last updated"
 msgstr ""
 
-#: src/Admin/Pages.php:691
+#: src/Admin/Pages.php:704
 msgid "In News sitemap"
 msgstr ""
 
-#: src/Admin/Pages.php:691
+#: src/Admin/Pages.php:704
 msgid "Image"
 msgstr ""
 
-#: src/Admin/Pages.php:698
+#: src/Admin/Pages.php:711
 msgid "missing"
 msgstr ""
 
-#: src/Admin/Pages.php:704
+#: src/Admin/Pages.php:717
 msgid "Discover readiness guidance"
 msgstr ""
 
-#: src/Admin/Pages.php:705
+#: src/Admin/Pages.php:718
 msgid "Google does not guarantee Discover visibility. These items reflect Google’s published Discover guidance; the per-article checklist in the editor marks each item as documented guidance or general best practice."
 msgstr ""
 
-#: src/Admin/Pages.php:707
+#: src/Admin/Pages.php:720
 msgid "Use compelling, high-quality images at least 1200px wide and allow max-image-preview:large."
 msgstr ""
 
-#: src/Admin/Pages.php:708
+#: src/Admin/Pages.php:721
 msgid "Use page titles that capture the essence of the content, avoiding clickbait or exaggeration."
 msgstr ""
 
-#: src/Admin/Pages.php:709
+#: src/Admin/Pages.php:722
 msgid "Provide timely, original content and clear author/publisher information."
 msgstr ""
 
-#: src/Admin/Pages.php:710
+#: src/Admin/Pages.php:723
 msgid "Avoid misleading previews and intrusive interstitials."
 msgstr ""
 
-#: src/Admin/Pages.php:729
+#: src/Admin/Pages.php:742
 msgid "Site diagnostics, audit findings and a live URL inspector."
 msgstr ""
 
-#: src/Admin/Pages.php:736
+#: src/Admin/Pages.php:749
 msgid "URL inspector"
 msgstr ""
 
-#: src/Admin/Pages.php:737
+#: src/Admin/Pages.php:750
 msgid "Inspect"
 msgstr ""
 
-#: src/Admin/Pages.php:744
+#: src/Admin/Pages.php:757
 msgid "Audit findings"
 msgstr ""
 
-#: src/Admin/Pages.php:766
+#: src/Admin/Pages.php:779
 msgid "No findings"
 msgstr ""
 
-#: src/Admin/Pages.php:766
+#: src/Admin/Pages.php:779
 msgid "Nothing matches this filter."
 msgstr ""
 
-#: src/Admin/Pages.php:766
+#: src/Admin/Pages.php:779
 msgid "Run the first audit to populate this list."
 msgstr ""
 
-#: src/Admin/Pages.php:768
+#: src/Admin/Pages.php:781
 msgid "Severity"
 msgstr ""
 
-#: src/Admin/Pages.php:768
+#: src/Admin/Pages.php:781
 msgid "Issue"
 msgstr ""
 
-#: src/Admin/Pages.php:768
+#: src/Admin/Pages.php:781
 msgid "Suggested fix"
 msgstr ""
 
-#: src/Admin/Pages.php:768
+#: src/Admin/Pages.php:781
 msgid "Detected"
 msgstr ""
 
-#: src/Admin/Pages.php:773
-#: src/Admin/Pages.php:1033
+#: src/Admin/Pages.php:786
+#: src/Admin/Pages.php:1046
+#: src/Admin/Pages.php:1540
 msgid "Edit"
 msgstr ""
 
-#: src/Admin/Pages.php:773
+#: src/Admin/Pages.php:786
 #: src/Admin/Ui.php:142
 msgid "View"
 msgstr ""
 
-#: src/Admin/Pages.php:777
-#: src/Admin/Pages.php:984
-#: src/Admin/Pages.php:1094
+#: src/Admin/Pages.php:790
+#: src/Admin/Pages.php:997
+#: src/Admin/Pages.php:1107
 msgid "Ignore"
 msgstr ""
 
-#: src/Admin/Pages.php:777
-#: src/Admin/Pages.php:1094
+#: src/Admin/Pages.php:790
+#: src/Admin/Pages.php:1107
 msgid "Reopen"
 msgstr ""
 
-#: src/Admin/Pages.php:791
+#: src/Admin/Pages.php:804
 msgid "robots.txt"
 msgstr ""
 
-#: src/Admin/Pages.php:792
+#: src/Admin/Pages.php:805
 msgid "Additional robots.txt rules"
 msgstr ""
 
-#: src/Admin/Pages.php:792
+#: src/Admin/Pages.php:805
 msgid "Appended to the WordPress virtual robots.txt. Only User-agent, Allow, Disallow, Crawl-delay, Sitemap and Host lines are kept."
 msgstr ""
 
-#: src/Admin/Pages.php:793
+#: src/Admin/Pages.php:806
 msgid "View robots.txt"
 msgstr ""
 
-#: src/Admin/Pages.php:812
+#: src/Admin/Pages.php:825
 msgid "HTTP status"
 msgstr ""
 
-#: src/Admin/Pages.php:815
+#: src/Admin/Pages.php:828
 msgid "Canonical"
 msgstr ""
 
-#: src/Admin/Pages.php:816
+#: src/Admin/Pages.php:829
 msgid "Meta robots"
 msgstr ""
 
-#: src/Admin/Pages.php:817
+#: src/Admin/Pages.php:830
 msgid "X-Robots-Tag"
 msgstr ""
 
-#: src/Admin/Pages.php:818
+#: src/Admin/Pages.php:831
 msgid "H1 elements"
 msgstr ""
 
-#: src/Admin/Pages.php:819
+#: src/Admin/Pages.php:832
 msgid "Structured data types"
 msgstr ""
 
-#: src/Admin/Pages.php:823
+#: src/Admin/Pages.php:836
 msgid "none"
 msgstr ""
 
-#: src/Admin/Pages.php:828
+#: src/Admin/Pages.php:841
 msgid "Multiple canonical tags found."
 msgstr ""
 
-#: src/Admin/Pages.php:831
+#: src/Admin/Pages.php:844
 msgid "Multiple meta descriptions found."
 msgstr ""
 
 #. translators: %d count
-#: src/Admin/Pages.php:835
+#: src/Admin/Pages.php:848
 #, php-format
 msgid "Page has %d H1 elements."
 msgstr ""
 
 #. translators: %s time
-#: src/Admin/Pages.php:848
+#: src/Admin/Pages.php:861
 #, php-format
 msgid "Source: live fetch of this URL at %s (UTC)."
 msgstr ""
 
-#: src/Admin/Pages.php:860
+#: src/Admin/Pages.php:873
 msgid "XML sitemaps"
 msgstr ""
 
-#: src/Admin/Pages.php:861
+#: src/Admin/Pages.php:874
 msgid "Enable XML sitemaps (replaces the WordPress core sitemap)"
 msgstr ""
 
-#: src/Admin/Pages.php:862
+#: src/Admin/Pages.php:875
 msgid "Post types"
 msgstr ""
 
-#: src/Admin/Pages.php:863
+#: src/Admin/Pages.php:876
 msgid "Taxonomies"
 msgstr ""
 
-#: src/Admin/Pages.php:864
+#: src/Admin/Pages.php:877
 msgid "Include images (image sitemap extension)"
 msgstr ""
 
-#: src/Admin/Pages.php:865
+#: src/Admin/Pages.php:878
 msgid "URLs per sitemap file"
 msgstr ""
 
-#: src/Admin/Pages.php:866
+#: src/Admin/Pages.php:879
 msgid "Posts set to noindex, password-protected posts and posts canonicalised to another URL are excluded automatically."
 msgstr ""
 
-#: src/Admin/Pages.php:870
+#: src/Admin/Pages.php:883
 msgid "Sitemap files"
 msgstr ""
 
-#: src/Admin/Pages.php:872
+#: src/Admin/Pages.php:885
 msgid "Sitemaps paused"
 msgstr ""
 
-#: src/Admin/Pages.php:872
+#: src/Admin/Pages.php:885
 msgid "Another SEO plugin is active and manages sitemaps."
 msgstr ""
 
-#: src/Admin/Pages.php:874
+#: src/Admin/Pages.php:887
 msgid "Sitemaps disabled"
 msgstr ""
 
-#: src/Admin/Pages.php:874
+#: src/Admin/Pages.php:887
 msgid "Enable sitemaps above."
 msgstr ""
 
-#: src/Admin/Pages.php:876
+#: src/Admin/Pages.php:889
 msgid "Pretty permalinks required"
 msgstr ""
 
-#: src/Admin/Pages.php:876
+#: src/Admin/Pages.php:889
 #: src/Monitor/Auditor.php:66
 msgid "Choose a permalink structure under Settings → Permalinks."
 msgstr ""
 
-#: src/Admin/Pages.php:898
+#: src/Admin/Pages.php:911
 msgid "One connected JSON-LD graph per page. Article schema is only emitted for published content with a headline."
 msgstr ""
 
-#: src/Admin/Pages.php:900
+#: src/Admin/Pages.php:913
 msgid "Structured data"
 msgstr ""
 
-#: src/Admin/Pages.php:901
+#: src/Admin/Pages.php:914
 msgid "Output JSON-LD structured data"
 msgstr ""
 
-#: src/Admin/Pages.php:902
+#: src/Admin/Pages.php:915
 msgid "Default schema type for posts"
 msgstr ""
 
-#: src/Admin/Pages.php:902
+#: src/Admin/Pages.php:915
 msgid "Newsroom post types use NewsArticle when newsroom features are enabled. Each post can override this."
 msgstr ""
 
-#: src/Admin/Pages.php:905
+#: src/Admin/Pages.php:918
 msgid "Output per page type"
 msgstr ""
 
-#: src/Admin/Pages.php:908
+#: src/Admin/Pages.php:921
 msgid "All pages"
 msgstr ""
 
-#: src/Admin/Pages.php:909
+#: src/Admin/Pages.php:922
 msgid "Homepage"
 msgstr ""
 
-#: src/Admin/Pages.php:910
+#: src/Admin/Pages.php:923
 msgid "Posts"
 msgstr ""
 
-#: src/Admin/Pages.php:911
+#: src/Admin/Pages.php:924
 msgid "Pages"
 msgstr ""
 
-#: src/Admin/Pages.php:912
+#: src/Admin/Pages.php:925
 msgid "Archives"
 msgstr ""
 
-#: src/Admin/Pages.php:916
+#: src/Admin/Pages.php:929
 msgid "Validate any URL with the URL inspector on the Technical SEO screen. Developers can add pieces with the advercio_seo_schema_pieces filter."
 msgstr ""
 
-#: src/Admin/Pages.php:931
+#: src/Admin/Pages.php:944
 msgid "301, 302, 307, 308 and 410 rules with chain and loop detection."
 msgstr ""
 
-#: src/Admin/Pages.php:956
+#: src/Admin/Pages.php:969
 msgid "Edit redirect"
 msgstr ""
 
-#: src/Admin/Pages.php:956
-#: src/Admin/Pages.php:993
+#: src/Admin/Pages.php:969
+#: src/Admin/Pages.php:1006
 msgid "Add redirect"
 msgstr ""
 
-#: src/Admin/Pages.php:961
-#: src/Admin/Pages.php:1030
+#: src/Admin/Pages.php:974
+#: src/Admin/Pages.php:1043
 msgid "Target"
 msgstr ""
 
-#: src/Admin/Pages.php:973
-#: src/Admin/Pages.php:1030
+#: src/Admin/Pages.php:986
+#: src/Admin/Pages.php:1043
 msgid "Match"
 msgstr ""
 
-#: src/Admin/Pages.php:975
+#: src/Admin/Pages.php:988
 msgid "Exact path"
 msgstr ""
 
-#: src/Admin/Pages.php:976
+#: src/Admin/Pages.php:989
 msgid "Path prefix"
 msgstr ""
 
-#: src/Admin/Pages.php:977
+#: src/Admin/Pages.php:990
 msgid "Regular expression"
 msgstr ""
 
-#: src/Admin/Pages.php:982
+#: src/Admin/Pages.php:995
 msgid "Query string"
 msgstr ""
 
-#: src/Admin/Pages.php:985
+#: src/Admin/Pages.php:998
 msgid "Must match exactly"
 msgstr ""
 
-#: src/Admin/Pages.php:986
+#: src/Admin/Pages.php:999
 msgid "Pass through to target"
 msgstr ""
 
-#: src/Admin/Pages.php:991
+#: src/Admin/Pages.php:1004
 msgid "Note"
 msgstr ""
 
-#: src/Admin/Pages.php:992
+#: src/Admin/Pages.php:1005
 msgid "Regex example: ^/news/(\\d+)/(.*)$ → /story/$2. Captured groups cannot change the target host."
 msgstr ""
 
-#: src/Admin/Pages.php:993
+#: src/Admin/Pages.php:1006
 msgid "Update redirect"
 msgstr ""
 
-#: src/Admin/Pages.php:1000
+#: src/Admin/Pages.php:1013
 msgid "Analysis"
 msgstr ""
 
 #. translators: %s rule ids
-#: src/Admin/Pages.php:1004
+#: src/Admin/Pages.php:1017
 #, php-format
 msgid "Loop: rules #%s"
 msgstr ""
 
 #. translators: %s rule ids
-#: src/Admin/Pages.php:1008
+#: src/Admin/Pages.php:1021
 #, php-format
 msgid "Chain: rules #%s"
 msgstr ""
 
 #. translators: %d total
-#: src/Admin/Pages.php:1021
+#: src/Admin/Pages.php:1034
 #, php-format
 msgid "Redirects (%d)"
 msgstr ""
 
 #. translators: %d total
-#: src/Admin/Pages.php:1022
+#: src/Admin/Pages.php:1035
 msgid "Search redirects"
 msgstr ""
 
-#: src/Admin/Pages.php:1022
-#: src/Admin/Pages.php:1077
-msgid "Search"
-msgstr ""
-
-#: src/Admin/Pages.php:1023
+#: src/Admin/Pages.php:1036
 msgid "Export CSV"
 msgstr ""
 
-#: src/Admin/Pages.php:1026
+#: src/Admin/Pages.php:1039
 msgid "Import CSV"
 msgstr ""
 
-#: src/Admin/Pages.php:1028
+#: src/Admin/Pages.php:1041
 msgid "No redirects"
 msgstr ""
 
-#: src/Admin/Pages.php:1028
+#: src/Admin/Pages.php:1041
 msgid "Add a rule above, import a CSV, or create one from the 404 log."
 msgstr ""
 
-#: src/Admin/Pages.php:1030
+#: src/Admin/Pages.php:1043
 msgid "Code"
 msgstr ""
 
-#: src/Admin/Pages.php:1030
-#: src/Admin/Pages.php:1088
+#: src/Admin/Pages.php:1043
+#: src/Admin/Pages.php:1101
 msgid "Hits"
 msgstr ""
 
-#: src/Admin/Pages.php:1030
+#: src/Admin/Pages.php:1043
 msgid "Last hit"
 msgstr ""
 
-#: src/Admin/Pages.php:1034
+#: src/Admin/Pages.php:1047
 msgid "Disable"
 msgstr ""
 
-#: src/Admin/Pages.php:1034
+#: src/Admin/Pages.php:1047
 msgid "Enable"
 msgstr ""
 
-#: src/Admin/Pages.php:1035
+#: src/Admin/Pages.php:1048
 msgid "Delete this redirect?"
 msgstr ""
 
-#: src/Admin/Pages.php:1035
+#: src/Admin/Pages.php:1048
 msgid "Delete"
 msgstr ""
 
-#: src/Admin/Pages.php:1044
+#: src/Admin/Pages.php:1057
 msgid "Options"
 msgstr ""
 
-#: src/Admin/Pages.php:1045
+#: src/Admin/Pages.php:1058
 msgid "Execute redirects"
 msgstr ""
 
-#: src/Admin/Pages.php:1046
+#: src/Admin/Pages.php:1059
 msgid "Log 404 errors"
 msgstr ""
 
-#: src/Admin/Pages.php:1059
+#: src/Admin/Pages.php:1072
 msgid "URLs visitors and crawlers requested that do not exist."
 msgstr ""
 
 #. translators: %d total
-#: src/Admin/Pages.php:1072
+#: src/Admin/Pages.php:1085
 #, php-format
 msgid "404 log (%d)"
 msgstr ""
 
-#: src/Admin/Pages.php:1079
+#: src/Admin/Pages.php:1092
 msgid "Clear the entire 404 log?"
 msgstr ""
 
-#: src/Admin/Pages.php:1079
+#: src/Admin/Pages.php:1092
 msgid "Clear log"
 msgstr ""
 
-#: src/Admin/Pages.php:1083
+#: src/Admin/Pages.php:1096
 msgid "404 logging is disabled (Redirect Manager → Options)."
 msgstr ""
 
-#: src/Admin/Pages.php:1086
+#: src/Admin/Pages.php:1099
 msgid "No 404s recorded"
 msgstr ""
 
-#: src/Admin/Pages.php:1086
+#: src/Admin/Pages.php:1099
 msgid "New 404 requests will appear here."
 msgstr ""
 
-#: src/Admin/Pages.php:1088
+#: src/Admin/Pages.php:1101
 msgid "Last referrer"
 msgstr ""
 
-#: src/Admin/Pages.php:1088
+#: src/Admin/Pages.php:1101
 msgid "First seen"
 msgstr ""
 
-#: src/Admin/Pages.php:1088
+#: src/Admin/Pages.php:1101
 msgid "Last seen"
 msgstr ""
 
-#: src/Admin/Pages.php:1092
+#: src/Admin/Pages.php:1105
 msgid "Redirect"
 msgstr ""
 
-#: src/Admin/Pages.php:1115
+#: src/Admin/Pages.php:1128
 msgid "Broken links in your content"
 msgstr ""
 
-#: src/Admin/Pages.php:1117
+#: src/Admin/Pages.php:1130
 msgid "Links indexed"
 msgstr ""
 
-#: src/Admin/Pages.php:1118
+#: src/Admin/Pages.php:1131
 msgid "Unique URLs"
 msgstr ""
 
-#: src/Admin/Pages.php:1119
+#: src/Admin/Pages.php:1132
 msgid "URLs checked"
 msgstr ""
 
-#: src/Admin/Pages.php:1120
+#: src/Admin/Pages.php:1133
 msgid "Broken URLs"
 msgstr ""
 
 #. translators: %s date
-#: src/Admin/Pages.php:1123
+#: src/Admin/Pages.php:1136
 #, php-format
 msgid "Full index completed %s. Posts are re-indexed whenever they are saved."
 msgstr ""
 
-#: src/Admin/Pages.php:1127
+#: src/Admin/Pages.php:1140
 msgid "Indexing is in progress (hourly batches)."
 msgstr ""
 
-#: src/Admin/Pages.php:1128
+#: src/Admin/Pages.php:1141
 msgid "Status codes come from HTTP requests made by this site. A link can fail here and still work for visitors (for example sites that block automated requests), so check before editing."
 msgstr ""
 
-#: src/Admin/Pages.php:1130
+#: src/Admin/Pages.php:1143
 msgid "Check links over HTTP (up to 25 URLs per hour, 3 per host, every URL re-checked weekly)"
 msgstr ""
 
-#: src/Admin/Pages.php:1130
+#: src/Admin/Pages.php:1143
 msgid "Off by default because it sends requests to the sites you link to."
 msgstr ""
 
-#: src/Admin/Pages.php:1133
+#: src/Admin/Pages.php:1146
 msgid "Re-index links now"
 msgstr ""
 
-#: src/Admin/Pages.php:1135
+#: src/Admin/Pages.php:1148
 msgid "Check a batch now"
 msgstr ""
 
-#: src/Admin/Pages.php:1142
+#: src/Admin/Pages.php:1155
 msgid "No broken links found"
 msgstr ""
 
-#: src/Admin/Pages.php:1142
+#: src/Admin/Pages.php:1155
 msgid "Checked links that fail will appear here."
 msgstr ""
 
-#: src/Admin/Pages.php:1142
+#: src/Admin/Pages.php:1155
 msgid "Turn on link checking to test indexed links."
 msgstr ""
 
-#: src/Admin/Pages.php:1144
+#: src/Admin/Pages.php:1157
 msgid "Result"
 msgstr ""
 
-#: src/Admin/Pages.php:1144
+#: src/Admin/Pages.php:1157
 msgid "Found in"
 msgstr ""
 
-#: src/Admin/Pages.php:1144
+#: src/Admin/Pages.php:1157
 msgid "Checked"
 msgstr ""
 
-#: src/Admin/Pages.php:1146
+#: src/Admin/Pages.php:1159
 msgid "No response"
 msgstr ""
 
-#: src/Admin/Pages.php:1147
+#: src/Admin/Pages.php:1160
 msgid "Internal"
 msgstr ""
 
-#: src/Admin/Pages.php:1157
+#: src/Admin/Pages.php:1170
 msgid "Re-check"
 msgstr ""
 
-#: src/Admin/Pages.php:1186
+#: src/Admin/Pages.php:1199
 msgid "Advercio SEO never invents image descriptions or modifies media files."
 msgstr ""
 
-#: src/Admin/Pages.php:1196
+#: src/Admin/Pages.php:1209
 msgid "Images in library"
 msgstr ""
 
-#: src/Admin/Pages.php:1197
+#: src/Admin/Pages.php:1210
 msgid "Missing alt text"
 msgstr ""
 
-#: src/Admin/Pages.php:1199
+#: src/Admin/Pages.php:1212
 msgid "Images without alt text"
 msgstr ""
 
-#: src/Admin/Pages.php:1201
+#: src/Admin/Pages.php:1214
 msgid "All images have alt text"
 msgstr ""
 
-#: src/Admin/Pages.php:1201
+#: src/Admin/Pages.php:1214
 msgid "Nice work."
 msgstr ""
 
-#: src/Admin/Pages.php:1224
+#: src/Admin/Pages.php:1237
 msgid "Scheduled jobs never change published content, redirects or indexing settings."
 msgstr ""
 
-#: src/Admin/Pages.php:1226
+#: src/Admin/Pages.php:1239
 msgid "Technical audit"
 msgstr ""
 
-#: src/Admin/Pages.php:1226
+#: src/Admin/Pages.php:1239
 msgid "Site checks + content checks; resolves findings that disappeared."
 msgstr ""
 
-#: src/Admin/Pages.php:1227
+#: src/Admin/Pages.php:1240
 msgid "Maintenance"
 msgstr ""
 
-#: src/Admin/Pages.php:1227
+#: src/Admin/Pages.php:1240
 msgid "Prunes the 404 log and activity log by retention settings."
 msgstr ""
 
-#: src/Admin/Pages.php:1228
+#: src/Admin/Pages.php:1241
 msgid "Sitemap cache refresh"
 msgstr ""
 
-#: src/Admin/Pages.php:1228
+#: src/Admin/Pages.php:1241
 msgid "Sitemaps rebuild automatically when content changes; run to force a refresh."
 msgstr ""
 
-#: src/Admin/Pages.php:1229
+#: src/Admin/Pages.php:1242
 msgid "Link index and check"
 msgstr ""
 
-#: src/Admin/Pages.php:1229
+#: src/Admin/Pages.php:1242
 msgid "Indexes links in published content; checks them when link checking is enabled. Never edits content."
 msgstr ""
 
-#: src/Admin/Pages.php:1231
+#: src/Admin/Pages.php:1244
 msgid "Jobs"
 msgstr ""
 
-#: src/Admin/Pages.php:1232
+#: src/Admin/Pages.php:1245
 msgid "Job"
 msgstr ""
 
-#: src/Admin/Pages.php:1232
+#: src/Admin/Pages.php:1245
 msgid "Next run"
 msgstr ""
 
-#: src/Admin/Pages.php:1232
+#: src/Admin/Pages.php:1245
 msgid "Description"
 msgstr ""
 
-#: src/Admin/Pages.php:1235
+#: src/Admin/Pages.php:1248
 msgid "Not scheduled"
 msgstr ""
 
-#: src/Admin/Pages.php:1235
+#: src/Admin/Pages.php:1248
 msgid "On change"
 msgstr ""
 
-#: src/Admin/Pages.php:1235
+#: src/Admin/Pages.php:1248
 msgid "Run now"
 msgstr ""
 
-#: src/Admin/Pages.php:1239
+#: src/Admin/Pages.php:1252
 msgid "DISABLE_WP_CRON is set: make sure a server cron calls wp-cron.php."
 msgstr ""
 
-#: src/Admin/Pages.php:1242
+#: src/Admin/Pages.php:1255
 msgid "Execution history"
 msgstr ""
 
-#: src/Admin/Pages.php:1251
+#: src/Admin/Pages.php:1264
 msgid "No runs yet"
 msgstr ""
 
-#: src/Admin/Pages.php:1251
+#: src/Admin/Pages.php:1264
 msgid "Job executions are logged here."
 msgstr ""
 
-#: src/Admin/Pages.php:1270
+#: src/Admin/Pages.php:1283
 msgid "Activity log"
 msgstr ""
 
-#: src/Admin/Pages.php:1273
+#: src/Admin/Pages.php:1286
 msgid "Settings changes, redirect edits and audits are recorded here."
 msgstr ""
 
-#: src/Admin/Pages.php:1275
+#: src/Admin/Pages.php:1288
 msgid "Time"
 msgstr ""
 
-#: src/Admin/Pages.php:1275
+#: src/Admin/Pages.php:1288
 msgid "Level"
 msgstr ""
 
-#: src/Admin/Pages.php:1275
+#: src/Admin/Pages.php:1288
 msgid "Channel"
 msgstr ""
 
-#: src/Admin/Pages.php:1275
+#: src/Admin/Pages.php:1288
 msgid "Message"
 msgstr ""
 
-#: src/Admin/Pages.php:1275
+#: src/Admin/Pages.php:1288
 msgid "User"
 msgstr ""
 
-#: src/Admin/Pages.php:1283
+#: src/Admin/Pages.php:1296
 msgid "Scheduled SEO reports"
 msgstr ""
 
-#: src/Admin/Pages.php:1284
+#: src/Admin/Pages.php:1297
 msgid "Email/PDF performance summaries depend on Search Console integration (Phase 6) and the automation center expansion (Phase 8)."
 msgstr ""
 
-#: src/Admin/Pages.php:1295
+#: src/Admin/Pages.php:1308
 msgid "All integrations are optional. Core SEO features work without any connected service."
 msgstr ""
 
-#: src/Admin/Pages.php:1297
-msgid "OAuth connection, property selection and performance sync — Phase 6."
+#: src/Admin/Pages.php:1310
+msgid "Optional organic traffic and engagement metrics, kept separate from Search Console data — next part of Phase 6."
 msgstr ""
 
-#: src/Admin/Pages.php:1298
-msgid "Optional organic traffic and engagement metrics — Phase 6."
-msgstr ""
-
-#: src/Admin/Pages.php:1299
+#: src/Admin/Pages.php:1311
 msgid "AI providers"
 msgstr ""
 
-#: src/Admin/Pages.php:1299
+#: src/Admin/Pages.php:1311
 msgid "Provider-independent, opt-in AI suggestions — Phase 5."
 msgstr ""
 
-#: src/Admin/Pages.php:1300
+#: src/Admin/Pages.php:1312
 msgid "Keyword data providers"
 msgstr ""
 
-#: src/Admin/Pages.php:1300
+#: src/Admin/Pages.php:1312
 msgid "Licensed keyword metrics — Phase 5."
 msgstr ""
 
-#: src/Admin/Pages.php:1303
-msgid "Services"
+#: src/Admin/Pages.php:1316
+msgid "Other services"
 msgstr ""
 
-#: src/Admin/Pages.php:1312
+#: src/Admin/Pages.php:1325
 msgid "Advercio ecosystem"
 msgstr ""
 
 #. translators: %s theme name
-#: src/Admin/Pages.php:1314
+#: src/Admin/Pages.php:1327
 #, php-format
 msgid "Active theme: %s. Advercio SEO has no hard dependency on any theme; output is preserved when themes change."
 msgstr ""
 
-#: src/Admin/Pages.php:1315
+#: src/Admin/Pages.php:1328
 msgid "Advercio products integrate through the advercio_seo_loaded action and documented filters (see docs/INTEGRATIONS.md)."
 msgstr ""
 
-#: src/Admin/Pages.php:1328
-msgid "Phase 6"
+#: src/Admin/Pages.php:1365
+msgid "Google no longer accepts the stored authorization. Please connect again."
 msgstr ""
 
-#: src/Admin/Pages.php:1330
-msgid "Google Search Console OAuth connection with token refresh and disconnection"
+#: src/Admin/Pages.php:1369
+msgid "Connect your own Google Cloud OAuth client. Advercio SEO asks Google for read-only Search Console access and stores the authorization encrypted on this site. No data passes through Advercio servers."
 msgstr ""
 
-#: src/Admin/Pages.php:1331
-msgid "Clicks, impressions, CTR and average position by query, page, device and country"
+#: src/Admin/Pages.php:1371
+msgid "In Google Cloud Console, create (or pick) a project and enable the “Google Search Console API”."
 msgstr ""
 
-#: src/Admin/Pages.php:1332
-msgid "Date ranges and period comparison; every metric labelled with source and reporting date"
+#: src/Admin/Pages.php:1372
+msgid "Configure the OAuth consent screen. While the app is in “Testing”, add your Google account as a test user."
 msgstr ""
 
-#: src/Admin/Pages.php:1333
-msgid "High-impression / low-CTR opportunities and underperforming content"
+#: src/Admin/Pages.php:1373
+msgid "Create an OAuth client ID of type “Web application” with this authorized redirect URI:"
 msgstr ""
 
-#: src/Admin/Pages.php:1334
-msgid "Optional GA4 organic sessions and engagement, kept separate from Search Console data"
+#: src/Admin/Pages.php:1374
+msgid "Paste the client ID and secret below (or define ADVERCIO_SEO_GSC_CLIENT_ID and ADVERCIO_SEO_GSC_CLIENT_SECRET in wp-config.php), then connect."
 msgstr ""
 
-#: src/Admin/Pages.php:1347
-#: src/Admin/Pages.php:1364
-msgid "Phase 8"
+#: src/Admin/Pages.php:1377
+msgid "Client defined in wp-config.php"
 msgstr ""
 
-#: src/Admin/Pages.php:1349
-msgid "Link index with incoming/outgoing counts and orphan-page detection"
-msgstr ""
-
-#: src/Admin/Pages.php:1350
-msgid "Related-article and anchor-text suggestions with preview"
-msgstr ""
-
-#: src/Admin/Pages.php:1351
-msgid "Manual approval and selective insertion — never automatic edits to published content"
-msgstr ""
-
-#: src/Admin/Pages.php:1366
-msgid "Editorial tasks with assignment based on WordPress permissions"
-msgstr ""
-
-#: src/Admin/Pages.php:1367
-msgid "Content calendar, topic clusters and update recommendations from connected data"
-msgstr ""
-
-#: src/Admin/Pages.php:1380
-msgid "Phase 5"
+#: src/Admin/Pages.php:1381
+msgid "OAuth client ID"
 msgstr ""
 
 #: src/Admin/Pages.php:1382
-msgid "Provider-independent architecture with encrypted credentials and usage limits"
+msgid "OAuth client secret"
+msgstr ""
+
+#: src/Admin/Pages.php:1382
+msgid "Saved (encrypted). Leave empty to keep it."
 msgstr ""
 
 #: src/Admin/Pages.php:1383
+msgid "Save OAuth client"
+msgstr ""
+
+#: src/Admin/Pages.php:1388
+msgid "Connect Google Search Console"
+msgstr ""
+
+#: src/Admin/Pages.php:1391
+msgid "Remove OAuth client"
+msgstr ""
+
+#. translators: 1: user 2: date
+#: src/Admin/Pages.php:1404
+#, php-format
+msgid "Connected by %1$s on %2$s (read-only access)."
+msgstr ""
+
+#: src/Admin/Pages.php:1406
+msgid "Connected (read-only access)."
+msgstr ""
+
+#: src/Admin/Pages.php:1409
+msgid "Property"
+msgstr ""
+
+#: src/Admin/Pages.php:1409
+msgid "Not selected"
+msgstr ""
+
+#: src/Admin/Pages.php:1411
+msgid "Synced data"
+msgstr ""
+
+#. translators: 1: days 2: first 3: last
+#: src/Admin/Pages.php:1411
+#, php-format
+msgid "%1$d day(s), %2$s to %3$s"
+msgstr ""
+
+#. translators: 1: days 2: first 3: last
+#: src/Admin/Pages.php:1411
+msgid "None yet"
+msgstr ""
+
+#: src/Admin/Pages.php:1411
+msgid "history still syncing hourly"
+msgstr ""
+
+#: src/Admin/Pages.php:1412
+msgid "Last sync"
+msgstr ""
+
+#: src/Admin/Pages.php:1412
+msgid "Never"
+msgstr ""
+
+#: src/Admin/Pages.php:1414
+msgid "Last error"
+msgstr ""
+
+#: src/Admin/Pages.php:1430
+msgid "Search Console property"
+msgstr ""
+
+#: src/Admin/Pages.php:1432
+msgid "This Google account has no verified properties"
+msgstr ""
+
+#: src/Admin/Pages.php:1438
+msgid "Save property"
+msgstr ""
+
+#: src/Admin/Pages.php:1446
+msgid "History to sync"
+msgstr ""
+
+#: src/Admin/Pages.php:1447
+msgid "Older days are fetched in the background, a few per hour, to stay well inside Google’s API quota. Search Console keeps about 16 months."
+msgstr ""
+
+#: src/Admin/Pages.php:1449
+#: src/Admin/Pages.php:1591
+msgid "28 days"
+msgstr ""
+
+#: src/Admin/Pages.php:1450
+#: src/Admin/Pages.php:1592
+msgid "3 months"
+msgstr ""
+
+#: src/Admin/Pages.php:1451
+#: src/Admin/Pages.php:1593
+msgid "6 months"
+msgstr ""
+
+#: src/Admin/Pages.php:1452
+#: src/Admin/Pages.php:1594
+msgid "16 months"
+msgstr ""
+
+#: src/Admin/Pages.php:1459
+#: src/Admin/Pages.php:1571
+#: src/Admin/Pages.php:1599
+msgid "Sync now"
+msgstr ""
+
+#: src/Admin/Pages.php:1462
+msgid "Also delete synced data"
+msgstr ""
+
+#: src/Admin/Pages.php:1463
+msgid "Disconnect"
+msgstr ""
+
+#: src/Admin/Pages.php:1476
+#: src/Admin/Pages.php:1491
+msgid "Search performance"
+msgstr ""
+
+#: src/Admin/Pages.php:1478
+msgid "Waiting for Search Console data"
+msgstr ""
+
+#: src/Admin/Pages.php:1478
+#: src/Admin/Pages.php:1566
+msgid "The first sync runs within the hour. Search Console data is usually available with a delay of two to three days."
+msgstr ""
+
+#: src/Admin/Pages.php:1480
+msgid "Google Search Console is not connected"
+msgstr ""
+
+#: src/Admin/Pages.php:1480
+msgid "Clicks, impressions, CTR and average position appear here, labelled with their source and reporting dates, after connecting Search Console on the Integrations screen."
+msgstr ""
+
+#: src/Admin/Pages.php:1482
+msgid "Connect Search Console"
+msgstr ""
+
+#. translators: 1: start date 2: end date
+#: src/Admin/Pages.php:1493
+#, php-format
+msgid "Google Search Console, %1$s to %2$s, compared with the previous 28 days."
+msgstr ""
+
+#: src/Admin/Pages.php:1498
+#: src/Admin/Pages.php:1618
+msgid "Average CTR"
+msgstr ""
+
+#: src/Admin/Pages.php:1506
+msgid "Open Search Performance"
+msgstr ""
+
+#: src/Admin/Pages.php:1551
+msgid "Clicks, impressions, CTR and position from Google Search Console for this site."
+msgstr ""
+
+#: src/Admin/Pages.php:1554
+msgid "Search Console is not connected"
+msgstr ""
+
+#: src/Admin/Pages.php:1555
+msgid "Connect Google Search Console and choose a property to see real search data here. Nothing is shown until then."
+msgstr ""
+
+#: src/Admin/Pages.php:1557
+msgid "Set up Search Console"
+msgstr ""
+
+#: src/Admin/Pages.php:1565
+msgid "No data synced yet"
+msgstr ""
+
+#: src/Admin/Pages.php:1590
+msgid "7 days"
+msgstr ""
+
+#. translators: 1: property 2: start 3: end 4: last sync
+#: src/Admin/Pages.php:1603
+#, php-format
+msgid "Google Search Console · %1$s · %2$s to %3$s (latest available day) · synced %4$s"
+msgstr ""
+
+#. translators: %s date
+#: src/Admin/Pages.php:1609
+#, php-format
+msgid "Synced data starts on %s, so this period is incomplete. Older days are still syncing or are outside the chosen history."
+msgstr ""
+
+#. translators: %d days
+#: src/Admin/Pages.php:1613
+#, php-format
+msgid "vs previous %d days"
+msgstr ""
+
+#: src/Admin/Pages.php:1613
+msgid "no earlier data to compare"
+msgstr ""
+
+#: src/Admin/Pages.php:1627
+msgid "Daily trend"
+msgstr ""
+
+#: src/Admin/Pages.php:1629
+msgid "Not enough days to draw a trend"
+msgstr ""
+
+#: src/Admin/Pages.php:1629
+msgid "Choose a longer period or wait for more data to sync."
+msgstr ""
+
+#: src/Admin/Pages.php:1632
+msgid "Clicks per day"
+msgstr ""
+
+#: src/Admin/Pages.php:1633
+msgid "Impressions per day"
+msgstr ""
+
+#: src/Admin/Pages.php:1635
+msgid "Show as table"
+msgstr ""
+
+#: src/Admin/Pages.php:1635
+msgid "Date"
+msgstr ""
+
+#: src/Admin/Pages.php:1645
+msgid "Top pages"
+msgstr ""
+
+#: src/Admin/Pages.php:1652
+msgid "Low click-through pages"
+msgstr ""
+
+#: src/Admin/Pages.php:1653
+msgid "Pages with at least 100 impressions on result pages 1–2 whose CTR is less than half of this site’s own CTR at a similar position. Rewriting the title and meta description is the usual first step; results are not guaranteed."
+msgstr ""
+
+#: src/Admin/Pages.php:1655
+msgid "No low click-through pages found"
+msgstr ""
+
+#: src/Admin/Pages.php:1655
+msgid "Pages with enough impressions have click-through rates in line with the rest of the site."
+msgstr ""
+
+#: src/Admin/Pages.php:1657
+#: src/Admin/Pages.php:1678
+#: src/Admin/Pages.php:1705
+msgid "Page"
+msgstr ""
+
+#: src/Admin/Pages.php:1657
+msgid "Site CTR at this position"
+msgstr ""
+
+#: src/Admin/Pages.php:1671
+msgid "Pages losing clicks"
+msgstr ""
+
+#. translators: %d days
+#: src/Admin/Pages.php:1673
+#, php-format
+msgid "Pages with at least 20 clicks in the previous %d days that lost 30%% or more."
+msgstr ""
+
+#: src/Admin/Pages.php:1675
+msgid "No large drops"
+msgstr ""
+
+#: src/Admin/Pages.php:1675
+msgid "No page lost 30% or more of its clicks compared with the previous period."
+msgstr ""
+
+#: src/Admin/Pages.php:1678
+msgid "Clicks now"
+msgstr ""
+
+#: src/Admin/Pages.php:1678
+msgid "Clicks before"
+msgstr ""
+
+#: src/Admin/Pages.php:1678
+msgid "Change"
+msgstr ""
+
+#: src/Admin/Pages.php:1701
+msgid "No rows for this period"
+msgstr ""
+
+#: src/Admin/Pages.php:1701
+msgid "Search Console reported no data at this level for the selected dates."
+msgstr ""
+
+#: src/Admin/Pages.php:1705
+msgid "Clicks change"
+msgstr ""
+
+#: src/Admin/Pages.php:1713
+msgid "Google omits rare and anonymised queries, so query rows add up to less than the site totals."
+msgstr ""
+
+#: src/Admin/Pages.php:1726
+#: src/Admin/Pages.php:1743
+msgid "Phase 8"
+msgstr ""
+
+#: src/Admin/Pages.php:1728
+msgid "Link index with incoming/outgoing counts and orphan-page detection"
+msgstr ""
+
+#: src/Admin/Pages.php:1729
+msgid "Related-article and anchor-text suggestions with preview"
+msgstr ""
+
+#: src/Admin/Pages.php:1730
+msgid "Manual approval and selective insertion — never automatic edits to published content"
+msgstr ""
+
+#: src/Admin/Pages.php:1745
+msgid "Editorial tasks with assignment based on WordPress permissions"
+msgstr ""
+
+#: src/Admin/Pages.php:1746
+msgid "Content calendar, topic clusters and update recommendations from connected data"
+msgstr ""
+
+#: src/Admin/Pages.php:1759
+msgid "Phase 5"
+msgstr ""
+
+#: src/Admin/Pages.php:1761
+msgid "Provider-independent architecture with encrypted credentials and usage limits"
+msgstr ""
+
+#: src/Admin/Pages.php:1762
 msgid "Title, description, keyword, entity and Hindi SEO suggestions — clearly labelled AI-generated"
 msgstr ""
 
-#: src/Admin/Pages.php:1384
+#: src/Admin/Pages.php:1763
 msgid "Explicit consent before any content is sent to a provider; approval before any change is applied"
 msgstr ""
 
@@ -1995,6 +2453,79 @@ msgstr ""
 #: src/Frontend/Context.php:150
 #, php-format
 msgid "Page %d"
+msgstr ""
+
+#: src/Gsc/Api.php:47
+#: src/Gsc/Connection.php:344
+msgid "Could not reach Google:"
+msgstr ""
+
+#. translators: 1: HTTP status 2: message
+#: src/Gsc/Api.php:59
+#, php-format
+msgid "Search Console API error %1$d. %2$s"
+msgstr ""
+
+#: src/Gsc/Api.php:61
+msgid "Google did not accept the access token."
+msgstr ""
+
+#: src/Gsc/Connection.php:113
+msgid "The client ID should end in .apps.googleusercontent.com."
+msgstr ""
+
+#: src/Gsc/Connection.php:120
+msgid "Enter the client secret."
+msgstr ""
+
+#: src/Gsc/Connection.php:151
+msgid "Add the OAuth client ID and secret first."
+msgstr ""
+
+#: src/Gsc/Connection.php:178
+msgid "The connection request expired or did not start from this account. Please try again."
+msgstr ""
+
+#: src/Gsc/Connection.php:182
+msgid "The connection request was incomplete. Please try again."
+msgstr ""
+
+#: src/Gsc/Connection.php:297
+msgid "Search Console is not connected."
+msgstr ""
+
+#: src/Gsc/Connection.php:310
+msgid "Stored credentials can no longer be decrypted (the site keys changed). Please reconnect."
+msgstr ""
+
+#: src/Gsc/Connection.php:349
+msgid "Google rejected the authorization (it may have been revoked or expired). Please connect again."
+msgstr ""
+
+#: src/Gsc/Connection.php:350
+msgid "Google rejected the OAuth client ID or secret."
+msgstr ""
+
+#: src/Gsc/Connection.php:351
+msgid "The redirect URI is not registered for this OAuth client in Google Cloud."
+msgstr ""
+
+#: src/Gsc/Connection.php:352
+msgid "Read access to Search Console was not granted. Tick the Search Console permission on Google’s consent screen."
+msgstr ""
+
+#: src/Gsc/Connection.php:353
+msgid "Google did not return a refresh token. Remove the app’s access in your Google account settings and connect again."
+msgstr ""
+
+#. translators: %s error code
+#: src/Gsc/Connection.php:356
+#, php-format
+msgid "Google returned an error (%s)."
+msgstr ""
+
+#: src/Gsc/Sync.php:120
+msgid "Paused after a rate-limit or server error; retrying later."
 msgstr ""
 
 #: src/Migration/Migrator.php:198

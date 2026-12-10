@@ -5,10 +5,10 @@ _Last updated: 2026-12-10_
 | Item | Value |
 |---|---|
 | Current version | `0.1.0` (plugin header, `ADVERCIO_SEO_VERSION`, readme Stable tag, CHANGELOG) |
-| DB version | `2` |
+| DB version | `3` (unreleased; `2` in v0.1.0) |
 | Current branch | `claude/confident-heisenberg-vdbvc7` (the cloud session branch; see "GitHub repository status") |
 | Latest feature commit | see `git log` (migration, bulk editor, link checker, release hardening) |
-| Current phase | Phases 1–3 ✅. Phases 4, 5, 7, 8, 9 and 10 partial; Phase 6 not started (see DEVELOPMENT_PLAN.md). |
+| Current phase | Phases 1–3 ✅. Phase 6: Search Console done (unreleased), GA4 next. Phases 4, 5, 7, 8, 9 and 10 partial (see DEVELOPMENT_PLAN.md). |
 | Latest release | **v0.1.0**, published 2026-12-10 from `main` at `6e2fea2` by the Release workflow (run 48486494627). Assets: `advercio-seo.zip` (SHA-256 `11b6ad1f…dbcf`, verified after download) and `advercio-seo.zip.sha256`. |
 
 ## GitHub repository status
@@ -34,6 +34,7 @@ _Last updated: 2026-12-10_
 - Migration from Yoast SEO and Rank Math: dry run, JSON backup, batched journalled import, verification, rollback that keeps later edits; WP-CLI commands.
 - Bulk metadata editor with per-post permission checks.
 - Outgoing link index and opt-in broken-link checker.
+- Search Console (unreleased): OAuth with PKCE and encrypted tokens, quota-aware sync, Search Performance dashboard, Overview figures, editor Search tab.
 - MySQL 8.0 and MariaDB 10.6 CI jobs; multisite activation/uninstall verified; translation template; Dependabot for Actions and Composer; readme.txt with FAQ and privacy notes.
 
 ## Tests executed (this session, Linux, PHP 8.3)
@@ -43,12 +44,13 @@ _Last updated: 2026-12-10_
 | PHP lint (all files), JS syntax | ✅ pass |
 | PHPCS (WordPress-Extra, Docs, PHPCompatibilityWP 7.4+) | ✅ 0 errors, 0 warnings |
 | PHPStan level 5 | ✅ no errors |
-| PHPUnit unit suite | ✅ 44 tests, 131 assertions |
-| PHPUnit integration suite on WordPress 6.7.1 + SQLite | ✅ 33 tests, 161 assertions |
-| PHPUnit integration suite on WordPress 6.7.1 + MariaDB 10.11 (local) | ✅ 33 tests, 161 assertions |
+| PHPUnit unit suite | ✅ 53 tests, 175 assertions |
+| PHPUnit integration suite on WordPress 6.7.1 + SQLite | ✅ 38 tests, 224 assertions |
+| PHPUnit integration suite on WordPress 6.7.1 + MariaDB 10.11 (local) | ✅ 38 tests, 224 assertions |
 | Multisite (MariaDB, manual script): network activation creates all 6 tables on every site, a site created later gets them on first load, uninstall drops data only on the site that opted in and keeps the other site's data | ✅ |
 | WP-CLI 3.0.1: `migrate --dry-run`, `migrate --yes`, `rollback`, `backup`, `audit`, `flush-sitemaps` | ✅ |
 | Browser (Playwright/Chromium): all 19 screens with no PHP notices; migration dry run → start → verification → rollback; backup download; bulk edit with Hindi text saved; link re-index, enabling checks, batch check, broken-link list | ✅ |
+| Browser: Integrations card, Search Performance (all ranges, chart tooltip), Overview card and editor Search tab with seeded Search Console data | ✅ |
 | Package build (version consistency, ZIP contents) | ✅ |
 | Earlier session: live HTTP checks of sitemaps, robots.txt, redirects, 404 logging, head tags and JSON-LD | ✅ (unchanged code paths) |
 | PHP 7.4 / WordPress 6.2, MySQL 8.0 in CI | ⏳ see the latest GitHub Actions run |
@@ -61,7 +63,8 @@ Bugs found by these tests in this round: phpcbf rewrote `%sep%`/`%sitename%` pla
 - Template variables without an Advercio equivalent (for example `%%primary_category%%`, custom fields) are removed during migration and counted in the preview.
 - Not yet tested: third-party theme matrix, real Yoast/Rank Math coexistence, very large sites (100k+ posts) for migration and link indexing speed.
 - The meta box is a classic meta box (works in the block editor); a native block-editor sidebar panel is a later enhancement.
-- Search Console, GA4, AI and keyword providers aren't implemented. Their screens say so explicitly.
+- Search Console is tested against a simulated Google API only. It has not been run against real Google yet.
+- GA4, AI and keyword providers aren't implemented. Their screens say so explicitly.
 
 ## Remaining tasks
 
@@ -69,4 +72,4 @@ See DEVELOPMENT_PLAN.md → "Next tasks".
 
 ## Exact next action
 
-Owner: finish the repository settings listed above. Development: continue on `develop` with Phase 6 (Search Console OAuth), per DEVELOPMENT_PLAN.md → "Next tasks".
+Owner: finish the repository settings listed above. Development: merge the Search Console work into `develop` by pull request, test it on a real site with a Google OAuth client, then GA4.

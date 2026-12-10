@@ -17,8 +17,11 @@
 
 To check a running site, serve the integration install with PHP's built-in server. The URL inspector makes loopback requests, so start the server with `PHP_CLI_SERVER_WORKERS=4`. Use Playwright to log in and visit every admin screen. See DEVELOPMENT_STATUS.md for the most recent results.
 
+Search Console is tested against a fake Google (`pre_http_request`) in `tests/integration/SearchConsoleTest.php`: token exchange with PKCE, user-bound single-use state, encrypted storage, refresh, `invalid_grant` → re-authorise, 429 backoff, idempotent re-sync, backfill and disconnect with revocation.
+
 ## Not yet covered
 
+- Search Console against the real Google API: needs an OAuth client and a verified property, so it has to be checked on a real site by the owner.
 - Theme compatibility against third-party themes, and conflict testing with real Yoast and Rank Math installs. Detection is tested through the `advercio_seo_conflicting_plugins` filter.
 - Multisite is verified by a manual script (network activation creates tables on every site, sites created later get them on first load, uninstall removes data only on sites that opted in), not by an automated test.
 - Accessibility audit with assistive technology.

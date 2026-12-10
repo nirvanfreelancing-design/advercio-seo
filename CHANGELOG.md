@@ -4,6 +4,14 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and [
 
 ## [Unreleased]
 
+### Added
+- Google Search Console connection (Integrations screen): bring-your-own Google Cloud OAuth client, read-only `webmasters.readonly` scope, PKCE, single-use state bound to the user, refresh token and client secret encrypted at rest (sodium), automatic token refresh, re-authorisation prompt when Google revokes access, property picker with automatic match to the site URL, disconnect with token revocation and optional data deletion.
+- Quota-aware hourly sync: re-fetches the last 4 days every 6 hours (Search Console revises recent data) and backfills older days 7 per run up to the chosen history (28 days to 16 months); backs off for an hour on 429/5xx; keeps 490 days.
+- Search Performance screen: 7 days to 16 months, clicks/impressions/CTR/position with change against the previous period, daily line charts with keyboard-accessible tooltips and a table view, top pages, top queries, rule-based low-CTR opportunities (against the site's own CTR at similar positions) and pages losing clicks. Every figure is labelled with its source and dates.
+- Search Console figures on the Overview screen and a **Search** tab in the post editor meta box (last 28 days for that URL, top queries).
+- `Security\Crypto` helper; `ADVERCIO_SEO_ENCRYPTION_KEY`, `ADVERCIO_SEO_GSC_CLIENT_ID`, `ADVERCIO_SEO_GSC_CLIENT_SECRET` constants; filters `advercio_seo_gsc_redirect_uri` and `advercio_seo_gsc_max_query_rows`.
+- DB version 3: `gsc_totals`, `gsc_pages`, `gsc_queries`, `gsc_dims` tables.
+
 ## [0.1.0] - 2026-12-10
 
 ### Added

@@ -94,6 +94,7 @@ class Settings {
 			'log_404_retention_days'   => array( 'int', 30 ),
 			'audit_enabled'            => array( 'bool', true ),
 			'link_check_enabled'       => array( 'bool', false ),
+			'gsc_backfill_days'        => array( 'choice:28|90|180|480', '90' ),
 
 			// Compatibility.
 			'force_output'             => array( 'bool', false ),

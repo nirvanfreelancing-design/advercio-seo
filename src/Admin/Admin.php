@@ -12,6 +12,9 @@ use Advercio\SEO\Core\Capabilities;
 use Advercio\SEO\Core\Conflicts;
 use Advercio\SEO\Core\Cron;
 use Advercio\SEO\Core\Logger;
+use Advercio\SEO\Gsc\Api as GscApi;
+use Advercio\SEO\Gsc\Connection as GscConnection;
+use Advercio\SEO\Gsc\Sync as GscSync;
 use Advercio\SEO\Links\LinkMonitor;
 use Advercio\SEO\Meta\Meta;
 use Advercio\SEO\Migration\Migrator;
@@ -72,6 +75,12 @@ class Admin extends AbstractModule {
 			'migration_rollback' => 'handle_migration_rollback',
 			'migration_backup' => 'handle_migration_backup',
 			'link_action'     => 'handle_link_action',
+			'gsc_save_client' => 'handle_gsc_save_client',
+			'gsc_connect'     => 'handle_gsc_connect',
+			'gsc_callback'    => 'handle_gsc_callback',
+			'gsc_property'    => 'handle_gsc_property',
+			'gsc_sync'        => 'handle_gsc_sync',
+			'gsc_disconnect'  => 'handle_gsc_disconnect',
 		);
 		foreach ( $actions as $action => $method ) {
 			add_action( 'admin_post_advercio_seo_' . $action, array( $this, $method ) );
@@ -628,6 +637,155 @@ class Admin extends AbstractModule {
 			$this->back( '404', __( 'URL queued for re-checking.', 'advercio-seo' ) );
 		}
 		$this->back( '404', __( 'Unknown action.', 'advercio-seo' ), 'error' );
+	}
+
+	/**
+	 * Save the Search Console OAuth client.
+	 *
+	 * @return void
+	 */
+	public function handle_gsc_save_client() {
+		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_gsc_save_client' );
+		if ( GscConnection::uses_constants() ) {
+			$this->back( 'integrations', __( 'The OAuth client is defined in wp-config.php.', 'advercio-seo' ), 'warning' );
+		}
+		$id     = isset( $_POST['client_id'] ) ? sanitize_text_field( wp_unslash( $_POST['client_id'] ) ) : '';
+		$secret = isset( $_POST['client_secret'] ) ? trim( (string) wp_unslash( $_POST['client_secret'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- secret is stored encrypted verbatim, never output.
+		$result = GscConnection::save_client( $id, $secret );
+		if ( is_wp_error( $result ) ) {
+			$this->back( 'integrations', $result->get_error_message(), 'error' );
+		}
+		$this->back( 'integrations', __( 'OAuth client saved. Now connect your Google account.', 'advercio-seo' ) );
+	}
+
+	/**
+	 * Send the user to Google's consent screen.
+	 *
+	 * @return void
+	 */
+	public function handle_gsc_connect() {
+		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_gsc_connect' );
+		$url = GscConnection::begin();
+		if ( is_wp_error( $url ) ) {
+			$this->back( 'integrations', $url->get_error_message(), 'error' );
+		}
+		add_filter(
+			'allowed_redirect_hosts',
+			static function ( $hosts ) {
+				$hosts[] = 'accounts.google.com';
+				return $hosts;
+			}
+		);
+		wp_safe_redirect( $url );
+		exit;
+	}
+
+	/**
+	 * OAuth callback from Google. CSRF protection is the single-use, user-bound state
+	 * parameter (a WordPress nonce cannot travel through Google).
+	 *
+	 * @return void
+	 */
+	public function handle_gsc_callback() {
+		if ( ! current_user_can( Capabilities::MANAGE_INTEGRATIONS ) ) {
+			wp_die( esc_html__( 'You do not have permission to do that.', 'advercio-seo' ), 403 );
+		}
+		$state = isset( $_GET['state'] ) ? sanitize_text_field( wp_unslash( $_GET['state'] ) ) : '';
+		if ( isset( $_GET['error'] ) ) {
+			$err = sanitize_key( wp_unslash( $_GET['error'] ) );
+			GscConnection::complete( $state, '' ); // Consume the state.
+			$this->back( 'integrations', 'access_denied' === $err ? __( 'Connection cancelled on Google’s consent screen.', 'advercio-seo' ) : __( 'Google returned an error:', 'advercio-seo' ) . ' ' . $err, 'warning' );
+		}
+		$code   = isset( $_GET['code'] ) ? sanitize_text_field( wp_unslash( $_GET['code'] ) ) : '';
+		$result = GscConnection::complete( $state, $code );
+		if ( is_wp_error( $result ) ) {
+			$this->back( 'integrations', $result->get_error_message(), 'error' );
+		}
+		$sites = GscApi::sites();
+		if ( ! is_wp_error( $sites ) ) {
+			$match = \Advercio\SEO\Gsc\OAuth::match_property( wp_list_pluck( $sites, 'site_url' ), home_url( '/' ) );
+			if ( '' !== $match ) {
+				GscConnection::set_property( $match );
+				/* translators: %s property */
+				$this->back( 'integrations', sprintf( __( 'Connected. Property %s was selected because it matches this site. Data appears after the first sync.', 'advercio-seo' ), $match ) );
+			}
+		}
+		$this->back( 'integrations', __( 'Connected. Choose the Search Console property for this site.', 'advercio-seo' ) );
+	}
+
+	/**
+	 * Select the property (must be one the account can read).
+	 *
+	 * @return void
+	 */
+	public function handle_gsc_property() {
+		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_gsc_property' );
+		$property = isset( $_POST['property'] ) ? sanitize_text_field( wp_unslash( $_POST['property'] ) ) : '';
+		$sites    = GscApi::sites();
+		if ( is_wp_error( $sites ) ) {
+			$this->back( 'integrations', $sites->get_error_message(), 'error' );
+		}
+		if ( ! in_array( $property, wp_list_pluck( $sites, 'site_url' ), true ) ) {
+			$this->back( 'integrations', __( 'That property is not available to the connected Google account.', 'advercio-seo' ), 'error' );
+		}
+		GscConnection::set_property( $property );
+		$this->back( 'integrations', __( 'Property saved. Data appears after the first sync.', 'advercio-seo' ) );
+	}
+
+	/**
+	 * Manual sync (time-boxed).
+	 *
+	 * @return void
+	 */
+	public function handle_gsc_sync() {
+		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_gsc_sync' );
+		$result = array(
+			'days'  => 0,
+			'error' => '',
+		);
+		$ran    = Cron::with_lock(
+			'gsc',
+			function () use ( &$result ) {
+				$deadline = microtime( true ) + 20;
+				do {
+					$pass            = GscSync::run( 3, (int) $this->settings->get( 'gsc_backfill_days', 90 ) );
+					$result['days'] += $pass['days'];
+					$result['error'] = $pass['error'];
+				} while ( $pass['days'] > 0 && '' === $pass['error'] && ! GscSync::state()['complete'] && microtime( true ) < $deadline );
+			},
+			300
+		);
+		$return = isset( $_POST['return'] ) && 'performance' === $_POST['return'] ? 'performance' : 'integrations';
+		if ( ! $ran ) {
+			$this->back( $return, __( 'A sync is already running.', 'advercio-seo' ), 'warning' );
+		}
+		if ( '' !== $result['error'] ) {
+			$this->back( $return, $result['error'], 'error' );
+		}
+		/* translators: %d days */
+		$msg = sprintf( __( 'Synced %d day(s) of Search Console data.', 'advercio-seo' ), $result['days'] );
+		if ( ! GscSync::state()['complete'] ) {
+			$msg .= ' ' . __( 'Older days continue to sync in the background every hour.', 'advercio-seo' );
+		}
+		$this->back( $return, $msg );
+	}
+
+	/**
+	 * Disconnect (optionally delete data and the client).
+	 *
+	 * @return void
+	 */
+	public function handle_gsc_disconnect() {
+		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_gsc_disconnect' );
+		if ( ! empty( $_POST['forget_client'] ) ) {
+			GscConnection::forget_client();
+		} else {
+			GscConnection::disconnect();
+		}
+		if ( ! empty( $_POST['delete_data'] ) ) {
+			GscSync::delete_data();
+		}
+		$this->back( 'integrations', __( 'Search Console disconnected and access revoked at Google.', 'advercio-seo' ) );
 	}
 	// phpcs:enable
 }

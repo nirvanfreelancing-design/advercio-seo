@@ -28,10 +28,11 @@ SEO intelligence, newsroom growth and technical monitoring platform for WordPres
 | Migration | Import from **Yoast SEO** and **Rank Math** (post and term fields, template variables, robots, schema type, focus keywords, redirects). Dry-run preview, JSON backup, batched runs with a change journal, verification and rollback that keeps later edits. The other plugin's data is never changed. Also available as `wp advercio-seo migrate`. |
 | Bulk editor | Inline editing of SEO title, description, focus keyword and indexing for many posts at once, with per-post permission checks; only changed fields are saved |
 | Broken links | Index of links in published content (updated on save), opt-in HTTP checking that is batched, rate-limited per host and backs off from throttling hosts; never edits content |
+| Search Console | Connect your own Google OAuth client (read-only, encrypted tokens), quota-aware hourly sync, Search Performance dashboard with charts, top pages and queries, rule-based low-CTR opportunities and declining pages, per-post figures in the editor. Setup: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md). |
 | WP-CLI | `wp advercio-seo migrate | rollback | backup | audit | flush-sitemaps` |
 | Admin | 19-screen dashboard, Organic Growth Command Center, automation center, activity log, roles (incl. **SEO Manager**), granular capabilities |
 
-Planned work (Search Console/GA4, AI providers, keyword data, internal linking suggestions and more) is listed in [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
+Planned work (GA4, AI providers, keyword data, internal linking suggestions and more) is listed in [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
 
 ## Install
 

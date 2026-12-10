@@ -31,6 +31,10 @@ class Installer {
 			'log'       => $wpdb->prefix . 'advercio_seo_log',
 			'migration' => $wpdb->prefix . 'advercio_seo_migration',
 			'links'     => $wpdb->prefix . 'advercio_seo_links',
+			'gsc_totals'  => $wpdb->prefix . 'advercio_seo_gsc_totals',
+			'gsc_pages'   => $wpdb->prefix . 'advercio_seo_gsc_pages',
+			'gsc_queries' => $wpdb->prefix . 'advercio_seo_gsc_queries',
+			'gsc_dims'    => $wpdb->prefix . 'advercio_seo_gsc_dims',
 		);
 	}
 
@@ -219,6 +223,46 @@ class Installer {
 			KEY url_hash (url_hash),
 			KEY checked_at (checked_at),
 			KEY status_code (status_code)
+		) $charset;";
+
+		// Search Console data. property = md5(property id); url/query text lives once in gsc_dims.
+		$sql[] = "CREATE TABLE {$t['gsc_totals']} (
+			property char(32) NOT NULL,
+			date date NOT NULL,
+			clicks int(10) unsigned NOT NULL DEFAULT 0,
+			impressions int(10) unsigned NOT NULL DEFAULT 0,
+			position float NOT NULL DEFAULT 0,
+			PRIMARY KEY  (property,date)
+		) $charset;";
+
+		$sql[] = "CREATE TABLE {$t['gsc_pages']} (
+			property char(32) NOT NULL,
+			date date NOT NULL,
+			url_hash char(32) NOT NULL,
+			clicks int(10) unsigned NOT NULL DEFAULT 0,
+			impressions int(10) unsigned NOT NULL DEFAULT 0,
+			position float NOT NULL DEFAULT 0,
+			PRIMARY KEY  (property,date,url_hash),
+			KEY url_date (property,url_hash,date)
+		) $charset;";
+
+		$sql[] = "CREATE TABLE {$t['gsc_queries']} (
+			property char(32) NOT NULL,
+			date date NOT NULL,
+			url_hash char(32) NOT NULL,
+			query_hash char(32) NOT NULL,
+			clicks int(10) unsigned NOT NULL DEFAULT 0,
+			impressions int(10) unsigned NOT NULL DEFAULT 0,
+			position float NOT NULL DEFAULT 0,
+			PRIMARY KEY  (property,date,url_hash,query_hash),
+			KEY query_date (property,query_hash,date),
+			KEY url_date (property,url_hash,date)
+		) $charset;";
+
+		$sql[] = "CREATE TABLE {$t['gsc_dims']} (
+			hash char(32) NOT NULL,
+			value text NOT NULL,
+			PRIMARY KEY  (hash)
 		) $charset;";
 
 		foreach ( $sql as $statement ) {
