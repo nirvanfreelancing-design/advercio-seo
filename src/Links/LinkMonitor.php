@@ -79,7 +79,16 @@ class LinkMonitor extends AbstractModule {
 		Cron::with_lock(
 			'links',
 			function () {
-				self::index_batch( 100 );
+				// Up to 1,000 posts or 20 seconds per hourly run (about 5 ms per post).
+				$deadline = microtime( true ) + 20;
+				for ( $i = 0; $i < 10; $i++ ) {
+					if ( self::index_batch( 100 ) < 100 || microtime( true ) >= $deadline ) {
+						break;
+					}
+					if ( function_exists( 'wp_cache_flush_runtime' ) ) {
+						wp_cache_flush_runtime(); // Keep memory flat on large sites.
+					}
+				}
 				if ( $this->settings->get( 'link_check_enabled' ) ) {
 					self::check_batch( 25, 3 );
 				}

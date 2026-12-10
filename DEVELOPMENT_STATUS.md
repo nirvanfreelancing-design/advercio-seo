@@ -5,11 +5,11 @@ _Last updated: 2026-12-10_
 | Item | Value |
 |---|---|
 | Current version | `0.3.0` (Site Kit and CSV import; released from `main`) |
-| DB version | `6` (adds the CSV import tables; `5` in v0.2.0) |
+| DB version | `7` on `develop` (links `target_id`, `tasks` table); `6` in v0.3.0 |
 | Release | v0.3.0 via release PR develop → main, approved by the owner on 2026-12-10 |
-| Current branch | `claude/project-thread-65xwtn` (Site Kit integration, PR into `develop`) |
+| Current branch | `claude/project-thread-i5r7ci` (phases 4, 5, 8 and hardening, PR into `develop`) |
 | Latest feature commit | see `git log` (migration, bulk editor, link checker, release hardening) |
-| Current phase | Phases 1–3, 6 and 7 ✅ (6 and 7 unreleased, in the PR into `develop`). Phases 4, 5, 8, 9 and 10 partial (see DEVELOPMENT_PLAN.md). |
+| Current phase | Phases 1–4, 6, 7 and 8 ✅. Phase 5 done except licensed keyword data; 9 and 10 done except items that need outside people (see DEVELOPMENT_PLAN.md). |
 | Latest release | **v0.1.0**, published 2026-12-10 from `main` at `6e2fea2` by the Release workflow (run 48486494627). Assets: `advercio-seo.zip` (SHA-256 `11b6ad1f…dbcf`, verified after download) and `advercio-seo.zip.sha256`. |
 
 ## GitHub repository status
@@ -38,6 +38,7 @@ _Last updated: 2026-12-10_
 - Technical monitoring (unreleased): availability monitor for robots.txt, sitemaps, the homepage and important URLs; duplicate-description and canonical audit checks; issue resolution history.
 - Search Console and GA4 (unreleased): shared OAuth client, separate encrypted grants with PKCE, quota-aware sync, Search Performance dashboard (GA4 in its own section), Overview figures, editor Search tab.
 - Google data without Google Cloud setup (unreleased): the OAuth client ID/secret UI is removed. Live Search Console and GA4 data come through Google Site Kit (its own permission-checked REST routes, run as the signed-in user; Site Kit documents no data API for other plugins, so this is labelled and fails safe to "unavailable"). Separate status per service. CSV import of Search Console performance, GA4 landing-page and GA4 Organic Search reports with validation, preview, duplicate detection, replace and remove. The direct OAuth code stays behind `ADVERCIO_SEO_DIRECT_OAUTH` until an Advercio-managed app is production-ready.
+- Phases 4, 5 and 8 (unreleased): author profile fields; video sitemap and VideoObject; internal-link graph with orphans, opportunities and approved one-click insertion; content planner with tasks, calendar, recommendations and topic clusters; search intent, entities and key phrases; AI Assistant with consent, encrypted key and limits.
 - MySQL 8.0 and MariaDB 10.6 CI jobs; multisite activation/uninstall verified; translation template; Dependabot for Actions and Composer; readme.txt with FAQ and privacy notes.
 
 ## Tests executed (Site Kit / CSV import round, Linux, PHP 8.3)
@@ -54,6 +55,18 @@ _Last updated: 2026-12-10_
 
 Bugs found in this round: the CSV number parser read `0.666` as a thousands-grouped number (fixed: dot grouping only when unambiguous).
 
+## Tests executed (phases 4, 5, 8 round, Linux, PHP 8.3)
+
+| Test | Result |
+|---|---|
+| PHPCS | ✅ 0 errors, 0 warnings |
+| PHPUnit unit suite | ✅ 107 tests, 426 assertions |
+| PHPUnit integration suite (WordPress + SQLite; AI with fake HTTP, link insertion, planner permissions, video sitemap, author schema) | ✅ 84 tests, 567 assertions |
+| Compatibility suite with real Yoast SEO / Rank Math | ⏳ CI job `compat` (the session network can't download plugins) |
+| axe-core WCAG 2 A/AA on every admin screen, the editor and the profile | ✅ 0 violations after fixing muted-text contrast and four unlabelled inputs |
+| 20,000 posts on SQLite | full link index 112 s (hourly job does 1,000 posts in under a second, 32 MB); internal-link reports 19–137 ms; clusters 203 ms; recommendations 61 ms; video sitemap 35 ms |
+| PHPStan, PHP 7.4 / WP 6.2, MySQL, MariaDB | ⏳ CI |
+
 ## Known issues / limitations
 
 - Migration is tested with seeded Yoast/Rank Math meta, options and tables in their documented formats, not with the real plugins installed. Yoast Premium redirects are read from `wpseo-premium-redirects-base`; Rank Math redirects from `{prefix}rank_math_redirections`.
@@ -63,7 +76,9 @@ Bugs found in this round: the CSV number parser read `0.666` as a thousands-grou
 - Site Kit is tested against simulated Site Kit REST routes (shapes taken from Site Kit 1.194.0 source), not a real Site Kit install connected to Google. Those routes are internal to Site Kit and could change in a future Site Kit release; the plugin then shows "unavailable" and the CSV import still works.
 - Non-admin users who see Site Kit's shared dashboard get data but no property ID (Site Kit hides it from them).
 - Site Kit data is fetched per user on page view (cached for an hour); there is no background sync because WP-Cron has no signed-in user.
-- AI and keyword providers aren't implemented. Their screens say so explicitly.
+- The AI Assistant is tested against a fake Anthropic API, not with a real key. Keyword volume/difficulty providers aren't implemented; the screen says so.
+- Internal links in menus, widgets and theme templates aren't indexed (only post content). Orphans are listed only after the first full index.
+- Clusters and recommendations are rule-based and use the 2,000 newest items.
 
 ## Remaining tasks
 
@@ -71,4 +86,4 @@ See DEVELOPMENT_PLAN.md → "Next tasks".
 
 ## Exact next action
 
-Owner: review the Site Kit / CSV import PR into `develop`. Then test it on a real site with Site Kit connected to Search Console and GA4, and with real CSV exports from both tools.
+Owner: review the phases 4/5/8 PR into `develop`. Then add an AI API key on a test site, and test Site Kit on a real site.

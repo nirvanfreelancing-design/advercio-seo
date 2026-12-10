@@ -307,7 +307,7 @@ class Pages {
 		) as $k => $label ) {
 			echo '<option value="' . esc_attr( $k ) . '" ' . selected( $filter, $k, false ) . '>' . esc_html( $label ) . '</option>';
 		}
-		echo '</select> <input type="search" name="s" value="' . esc_attr( $search ) . '" placeholder="' . esc_attr__( 'Search titles', 'advercio-seo' ) . '" /> <button class="button">' . esc_html__( 'Filter', 'advercio-seo' ) . '</button></form>';
+		echo '</select> <label class="screen-reader-text" for="advercio-search-titles">' . esc_html__( 'Search titles', 'advercio-seo' ) . '</label><input type="search" id="advercio-search-titles" name="s" value="' . esc_attr( $search ) . '" placeholder="' . esc_attr__( 'Search titles', 'advercio-seo' ) . '" /> <button class="button">' . esc_html__( 'Filter', 'advercio-seo' ) . '</button></form>';
 
 		if ( ! $query->posts ) {
 			Ui::empty_state( __( 'No matching content', 'advercio-seo' ), __( 'Change the filters to see more posts.', 'advercio-seo' ) );
@@ -1149,11 +1149,11 @@ class Pages {
 			)
 		);
 		Ui::card( sprintf( /* translators: %d total */ __( 'Redirects (%d)', 'advercio-seo' ), $result['total'] ) );
-		echo '<div class="advercio-toolbar"><form method="get"><input type="hidden" name="page" value="advercio-seo-redirects" /><input type="search" name="s" value="' . esc_attr( $search ) . '" placeholder="' . esc_attr__( 'Search redirects', 'advercio-seo' ) . '" /> <button class="button">' . esc_html__( 'Search', 'advercio-seo' ) . '</button></form>';
+		echo '<div class="advercio-toolbar"><form method="get"><input type="hidden" name="page" value="advercio-seo-redirects" /><label class="screen-reader-text" for="advercio-search-redirects">' . esc_html__( 'Search redirects', 'advercio-seo' ) . '</label><input type="search" id="advercio-search-redirects" name="s" value="' . esc_attr( $search ) . '" placeholder="' . esc_attr__( 'Search redirects', 'advercio-seo' ) . '" /> <button class="button">' . esc_html__( 'Search', 'advercio-seo' ) . '</button></form>';
 		echo '<a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=advercio_seo_redirect_export' ), 'advercio_seo_redirect_export' ) ) . '">' . esc_html__( 'Export CSV', 'advercio-seo' ) . '</a>';
 		echo '<form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'advercio_seo_redirect_import' );
-		echo '<input type="hidden" name="action" value="advercio_seo_redirect_import" /><input type="file" name="csv" accept=".csv,text/csv" required /> <button class="button">' . esc_html__( 'Import CSV', 'advercio-seo' ) . '</button></form></div>';
+		echo '<input type="hidden" name="action" value="advercio_seo_redirect_import" /><label class="screen-reader-text" for="advercio-redirect-csv">' . esc_html__( 'Redirects CSV file', 'advercio-seo' ) . '</label><input type="file" id="advercio-redirect-csv" name="csv" accept=".csv,text/csv" required /> <button class="button">' . esc_html__( 'Import CSV', 'advercio-seo' ) . '</button></form></div>';
 		if ( ! $result['items'] ) {
 			Ui::empty_state( __( 'No redirects', 'advercio-seo' ), __( 'Add a rule above, import a CSV, or create one from the 404 log.', 'advercio-seo' ) );
 		} else {
@@ -1204,7 +1204,7 @@ class Pages {
 		foreach ( array( 'open', 'ignored', 'redirected' ) as $st ) {
 			echo '<a class="button ' . ( $st === $status ? 'active' : '' ) . '" href="' . esc_url( Ui::url( '404', array( 'status' => $st ) ) ) . '">' . esc_html( ucfirst( $st ) ) . '</a> ';
 		}
-		echo '<form method="get"><input type="hidden" name="page" value="advercio-seo-404" /><input type="search" name="s" value="' . esc_attr( $search ) . '" /> <button class="button">' . esc_html__( 'Search', 'advercio-seo' ) . '</button></form>';
+		echo '<form method="get"><input type="hidden" name="page" value="advercio-seo-404" /><label class="screen-reader-text" for="advercio-search-404">' . esc_html__( 'Search 404 URLs', 'advercio-seo' ) . '</label><input type="search" id="advercio-search-404" name="s" value="' . esc_attr( $search ) . '" /> <button class="button">' . esc_html__( 'Search', 'advercio-seo' ) . '</button></form>';
 		if ( current_user_can( Capabilities::MANAGE_REDIRECTS ) ) {
 			echo '<a class="button advercio-danger" data-confirm="' . esc_attr__( 'Clear the entire 404 log?', 'advercio-seo' ) . '" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=advercio_seo_404_action&do=clear' ), 'advercio_seo_404_action' ) ) . '">' . esc_html__( 'Clear log', 'advercio-seo' ) . '</a>';
 		}

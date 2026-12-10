@@ -93,7 +93,7 @@ class GrowthScreens {
 		echo '</div>';
 
 		if ( ! $state['last_full'] ) {
-			echo '<div class="notice notice-info inline"><p>' . esc_html__( 'The link index is still being built (100 posts per hour). Counts are incomplete until it finishes.', 'advercio-seo' );
+			echo '<div class="notice notice-info inline"><p>' . esc_html__( 'The link index is still being built (up to 1,000 posts per hour). Counts are incomplete until it finishes.', 'advercio-seo' );
 			if ( current_user_can( Capabilities::RUN_AUDITS ) ) {
 				echo ' <a class="button button-small" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=advercio_seo_link_action&do=reindex&return=links' ), 'advercio_seo_link_action' ) ) . '">' . esc_html__( 'Index now', 'advercio-seo' ) . '</a>';
 			}
