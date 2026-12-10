@@ -15,6 +15,7 @@ node_modules
 composer.json
 composer.lock
 phpunit.xml.dist
+phpunit-compat.xml.dist
 phpcs.xml.dist
 phpstan.neon.dist
 ARCHITECTURE.md

@@ -9,6 +9,7 @@ namespace Advercio\SEO\Sitemaps;
 
 use Advercio\SEO\Core\AbstractModule;
 use Advercio\SEO\Core\Conflicts;
+use Advercio\SEO\Frontend\Template;
 use Advercio\SEO\Meta\Meta;
 
 defined( 'ABSPATH' ) || exit;
@@ -19,6 +20,7 @@ defined( 'ABSPATH' ) || exit;
  *   /sitemap-pt-{post_type}-{n}.xml
  *   /sitemap-tax-{taxonomy}-{n}.xml
  *   /news-sitemap.xml
+ *   /video-sitemap.xml
  *   /advercio-sitemap.xsl
  */
 class Sitemaps extends AbstractModule {
@@ -75,6 +77,7 @@ class Sitemaps extends AbstractModule {
 		add_rewrite_rule( '^sitemap_index\.xml$', 'index.php?' . self::QV . '=index', 'top' );
 		add_rewrite_rule( '^sitemap-(pt|tax)-([a-z0-9_-]+)-([0-9]+)\.xml$', 'index.php?' . self::QV . '=$matches[1]:$matches[2]:$matches[3]', 'top' );
 		add_rewrite_rule( '^news-sitemap\.xml$', 'index.php?' . self::QV . '=news', 'top' );
+		add_rewrite_rule( '^video-sitemap\.xml$', 'index.php?' . self::QV . '=video', 'top' );
 		add_rewrite_rule( '^advercio-sitemap\.xsl$', 'index.php?' . self::QV . '=xsl', 'top' );
 		add_rewrite_rule( '^wp-sitemap\.xml$', 'index.php?' . self::QV . '=legacy', 'top' );
 	}
@@ -220,6 +223,9 @@ class Sitemaps extends AbstractModule {
 		if ( ! $this->settings->get( 'sitemap_enabled' ) ) {
 			return null;
 		}
+		if ( 'video' === $request ) {
+			return $this->settings->get( 'video_seo' ) ? $this->video() : null;
+		}
 		$parts = explode( ':', $request );
 		if ( 3 !== count( $parts ) ) {
 			return null;
@@ -286,6 +292,9 @@ class Sitemaps extends AbstractModule {
 					$entries[] = $entry;
 				}
 			}
+		}
+		if ( $this->settings->get( 'video_seo' ) ) {
+			$entries[] = array( 'loc' => home_url( '/video-sitemap.xml' ) );
 		}
 		foreach ( $this->taxonomies() as $tax ) {
 			$count = (int) wp_count_terms(
@@ -475,6 +484,72 @@ class Sitemaps extends AbstractModule {
 			}
 		}
 		return Xml::news( $items, self::publication_name( $this->settings ), self::publication_language( $this->settings ) );
+	}
+
+	/**
+	 * Video sitemap: the 1,000 most recently modified indexable posts that embed a video.
+	 *
+	 * @return string
+	 */
+	public function video() {
+		global $wpdb;
+		$types = $this->post_types();
+		$pages = array();
+		if ( $types ) {
+			$place   = implode( ',', array_fill( 0, count( $types ), '%s' ) );
+			$exclude = $this->noindex_exclusion();
+			$like    = array( '%youtube%', '%youtu.be%', '%vimeo.com%', '%<video%', '%[video%' );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders
+			$ids = $wpdb->get_col( $wpdb->prepare( "SELECT p.ID FROM {$wpdb->posts} p WHERE p.post_status = 'publish' AND p.post_password = '' AND p.post_type IN ($place) {$exclude} AND ( p.post_content LIKE %s OR p.post_content LIKE %s OR p.post_content LIKE %s OR p.post_content LIKE %s OR p.post_content LIKE %s ) ORDER BY p.post_modified_gmt DESC, p.ID DESC LIMIT 1000", array_merge( $types, $like ) ) );
+			$ids = array_map( 'intval', (array) $ids );
+			_prime_post_caches( $ids, false, true );
+			foreach ( $ids as $id ) {
+				$post = get_post( $id );
+				if ( ! $post ) {
+					continue;
+				}
+				$canonical = (string) Meta::post( $id, 'canonical' );
+				$permalink = (string) get_permalink( $post );
+				if ( '' !== $canonical && untrailingslashit( $canonical ) !== untrailingslashit( $permalink ) ) {
+					continue;
+				}
+				$videos = self::post_videos( $post );
+				if ( $videos ) {
+					$pages[] = array(
+						'loc'    => $permalink,
+						'date'   => (string) get_post_time( 'c', true, $post ),
+						'videos' => $videos,
+					);
+				}
+			}
+		}
+		return Video::sitemap( $pages );
+	}
+
+	/**
+	 * Videos in a post, completed with title, description and thumbnail (see Video::complete()).
+	 *
+	 * @param \WP_Post $post Post.
+	 * @return array<int, array<string, string>>
+	 */
+	public static function post_videos( $post ) {
+		$home   = home_url();
+		$parts  = wp_parse_url( $home );
+		$host   = isset( $parts['host'] ) ? (string) $parts['host'] : '';
+		$base   = ( isset( $parts['scheme'] ) ? $parts['scheme'] : 'https' ) . '://' . $host . ( isset( $parts['port'] ) ? ':' . $parts['port'] : '' );
+		$videos = Video::detect( (string) $post->post_content, $host, $base );
+		if ( ! $videos ) {
+			return array();
+		}
+		$desc = (string) Meta::post( $post->ID, 'description' );
+		if ( '' === $desc ) {
+			$desc = '' !== $post->post_excerpt ? wp_strip_all_tags( $post->post_excerpt ) : Template::excerpt( (string) $post->post_content );
+		}
+		$image = (string) Meta::post( $post->ID, 'og_image' );
+		if ( '' === $image && get_post_thumbnail_id( $post ) ) {
+			$image = (string) wp_get_attachment_image_url( (int) get_post_thumbnail_id( $post ), 'full' );
+		}
+		return Video::complete( $videos, wp_strip_all_tags( get_the_title( $post ) ), $desc, $image );
 	}
 
 	/**

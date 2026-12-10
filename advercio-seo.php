@@ -3,7 +3,7 @@
  * Plugin Name:       Advercio SEO
  * Plugin URI:        https://github.com/nirvanfreelancing-design/advercio-seo
  * Description:       SEO intelligence, newsroom optimization and technical monitoring for WordPress publishers. Metadata, schema, sitemaps, redirects and evidence-based content analysis with Hindi support.
- * Version:           0.3.0
+ * Version:           0.4.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Advercio
@@ -17,8 +17,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ADVERCIO_SEO_VERSION', '0.3.0' );
-define( 'ADVERCIO_SEO_DB_VERSION', '6' );
+define( 'ADVERCIO_SEO_VERSION', '0.4.0' );
+define( 'ADVERCIO_SEO_DB_VERSION', '7' );
 define( 'ADVERCIO_SEO_FILE', __FILE__ );
 define( 'ADVERCIO_SEO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ADVERCIO_SEO_URL', plugin_dir_url( __FILE__ ) );

@@ -7,6 +7,7 @@
 | `/analyze` | POST | `advercio_seo_edit_meta` (+ `edit_post` when `post_id` given) | Rule-based analysis. Body: `post_id, title, description, content, keyword, slug`. Returns `checks[]` (`id, group, status: good\|ok\|problem, message, source: rule`), `summary`, `stats`, `source: "rule-based"`. |
 | `/checklist/{id}` | GET | edit SEO for post | Newsroom checklist items (`status: pass\|warn\|fail`, `basis: google-doc\|best-practice`) and update history |
 | `/search-panel/{id}` | GET | `advercio_seo_view_reports` + `edit_post` | HTML of the editor **Search** tab for a published post: live Site Kit data for the current user, else imported page-level datasets (or the direct connection when switched on). |
+| `/ai/suggest` | POST | `advercio_seo_edit_meta` + `edit_post` | AI suggestions for one field. Body: `post_id`, `field` (`title`, `description`, `focus_keyword`), optional unsaved `title` and `content`. Returns `suggestions[]` (max 3), `model`, `provider`. 409 when AI is not set up, 429 at the daily limit. Nothing is saved. |
 | `/issues` | GET | `advercio_seo_view_reports` | Audit findings. Params: `status`, `severity`, `page`. Includes `counts`. |
 | `/audit` | POST | `advercio_seo_run_audits` | Runs the audit now. Returns 409 if one is already running. |
 
@@ -36,6 +37,7 @@ Post and term SEO meta are also exposed through the core REST API (`meta._adverc
 | `advercio_seo_schema_graph` | `array` final graph |
 | `advercio_seo_breadcrumbs` | `array{name,url}[]` |
 | `advercio_seo_sitemap_post_urls` | `array $urls, string $type, int $page` |
+| `advercio_seo_ai_providers` | `array<string, string>` provider id => class implementing `Advercio\SEO\Ai\Provider` |
 | `advercio_seo_conflicting_plugins` | `string[]` detected plugin labels |
 | `advercio_seo_frontend_output` | `bool` |
 | `advercio_seo_migration_sources` | `array<string, Migration\Source>` keyed by id |

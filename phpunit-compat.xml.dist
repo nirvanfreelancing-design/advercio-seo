@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<!-- Compatibility suite: real Yoast SEO / Rank Math installed next to Advercio SEO (see TESTING.md).
+     Deprecations are not converted to exceptions here because they come from third-party code. -->
+<phpunit
+	bootstrap="tests/bootstrap.php"
+	colors="true"
+	beStrictAboutTestsThatDoNotTestAnything="true">
+	<testsuites>
+		<testsuite name="compat">
+			<directory suffix="Test.php">tests/compat</directory>
+		</testsuite>
+	</testsuites>
+</phpunit>

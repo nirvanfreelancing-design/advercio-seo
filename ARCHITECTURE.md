@@ -15,7 +15,11 @@ src/
   Sitemaps/             Sitemaps (routing, queries, cache), Xml (pure renderer)
   Redirects/            Matcher (pure), Repository (DB), RedirectHandler (frontend)
   Monitor/              NotFoundMonitor, Issues, Auditor
-  Analysis/             Text (Unicode utilities), ContentAnalyzer (pure)
+  Analysis/             Text (Unicode utilities, stopwords, keywords), ContentAnalyzer (pure)
+  Intelligence/         Intent and Entities (pure, rule-based), Clusters (topic clusters)
+  Links/                LinkMonitor (index + checker), Extractor and Linker (pure), InternalLinks (graph, opportunities, approved insertion)
+  Planner/              Tasks (editorial tasks), Recommendations (rule-based)
+  Ai/                   Provider contract, AnthropicProvider, Assistant (consent, key, limits, prompts)
   Newsroom/             Newsroom (history, duplicates), EditorialChecklist (pure)
   SiteKit/              Read-only bridge to Site Kit by Google: SiteKit (REST calls, cache), Status and Parse (pure)
   Import/               CSV import: Csv (pure parser/validator), Datasets (storage, duplicates, totals)
@@ -41,7 +45,11 @@ Post meta (prefix `_advercio_seo_`): `title, description, focus_keyword, related
 
 Term meta: `title, description, canonical, robots_index`.
 
-### Tables (DB version 6)
+User meta (author profile): `_advercio_seo_job_title`, `_advercio_seo_same_as` (one URL per line, max 10), `_advercio_seo_knows_about` (comma-separated, max 10).
+
+Options added in DB v7 work: `advercio_seo_ai_key` (encrypted API key), `advercio_seo_ai_consent` (provider, user, time), `advercio_seo_ai_usage` (today's request and token counts; no content). Transient `advercio_seo_clusters` (6 h, cleared on post save).
+
+### Tables (DB version 7)
 
 | Table | Purpose | Key indexes |
 |---|---|---|
@@ -51,7 +59,7 @@ Term meta: `title, description, canonical, robots_index`.
 | `{prefix}advercio_seo_issue_events` | Finding history: `opened`, `reopened`, `resolved`, `ignored`, with the acting user (0 = automatic) | `issue_id` |
 | `{prefix}advercio_seo_log` | Activity / audit log (secrets redacted) | `created_at`, `channel` |
 | `{prefix}advercio_seo_migration` | Migration change journal: old and new value of every write, per run | `run_id`, `(object_type, object_id)` |
-| `{prefix}advercio_seo_links` | Links found in published content and their last check result (one row per post + URL) | unique `(post_id, url_hash)`, `url_hash`, `checked_at`, `status_code` |
+| `{prefix}advercio_seo_links` | Links found in published content and their last check result (one row per post + URL). `target_id` = the post an internal link resolves to (0 = external or not a tracked post) | unique `(post_id, url_hash)`, `url_hash`, `target_id`, `checked_at`, `status_code` |
 | `{prefix}advercio_seo_gsc_totals` | Search Console site totals per day | primary `(property, date)` |
 | `{prefix}advercio_seo_gsc_pages` | Search Console clicks/impressions/position per page per day | primary `(property, date, url_hash)`, `url_hash` |
 | `{prefix}advercio_seo_gsc_queries` | Per page + query per day (Google omits anonymised queries) | primary `(property, date, url_hash, query_hash)`, `query_hash` |
@@ -61,6 +69,7 @@ Term meta: `title, description, canonical, robots_index`.
 | `{prefix}advercio_seo_import_sets` | One row per manually imported CSV dataset: source (`gsc`, `ga4_landing`, `ga4_organic`), dimension, reporting period, file name, SHA-256, metric columns found, importing user and time | `(source, period_end)`, `file_hash` |
 | `{prefix}advercio_seo_import_gsc` | Search Console rows of imported datasets (clicks, impressions, position) | `(set_id, key_hash)` |
 | `{prefix}advercio_seo_import_ga4` | GA4 rows of imported datasets (sessions; engaged sessions, engagement rate, key events, average engagement time, active users are NULL when not in the file) | `(set_id, key_hash)` |
+| `{prefix}advercio_seo_tasks` | Content planner tasks: post, type, title, note, assignee, status (`open`, `in_progress`, `done`), due date, creator | `(status, due_date)`, `(assignee, status)`, `post_id` |
 
 Migration runs are stored in the option `advercio_seo_migration_runs`; link index progress in `advercio_seo_links_state`.
 
@@ -75,7 +84,8 @@ To change the schema, bump `ADVERCIO_SEO_DB_VERSION`, edit `Installer::create_ta
 | 3 | 0.2.0 | Search Console tables |
 | 4 | 0.2.0 | GA4 tables |
 | 5 | 0.2.0 | `issue_events` table |
-| 6 | 0.3.0 (unreleased) | `import_sets`, `import_gsc`, `import_ga4` tables (CSV import) |
+| 6 | 0.3.0 | `import_sets`, `import_gsc`, `import_ga4` tables (CSV import) |
+| 7 | 0.4.0 | `links.target_id` + index, `tasks` table. Upgrading from < 7 resets the link index so targets are resolved in the hourly batches |
 
 ## Scheduled jobs
 
@@ -86,7 +96,18 @@ To change the schema, bump `ADVERCIO_SEO_DB_VERSION`, edit `Installer::create_ta
 | `advercio_seo_availability` | hourly | `Monitor\Availability::run()` when `availability_enabled`: robots.txt, sitemap index, homepage, then up to 3 child sitemaps and the important URLs in rotation; at most 12 requests (each retried once on network error or 5xx); own host only, no redirects followed. Outages are reported after two consecutive failed runs; if nothing answers, one `monitor_loopback` warning is raised and URL findings are left alone. Results are kept in the option `advercio_seo_availability`. |
 | `advercio_seo_gsc_sync` | hourly | Direct connection only (disabled by default; no-op unless switched on). `Gsc\Sync::run()` when Search Console is connected: recent 4 days at most every 6 hours, then 7 older days per run until the chosen history is complete; one-hour backoff after 429/5xx; prunes data older than 490 days |
 | `advercio_seo_ga4_sync` | hourly | Direct connection only (disabled by default). `Ga4\Sync::run()` when GA4 is connected: same scheduler (recent 3 days every 6 hours, then backfill), two runReport requests per day |
-| `advercio_seo_links` | hourly | `Links\LinkMonitor::run()`: indexes 100 more posts until the site is fully indexed, then (only if `link_check_enabled`) checks up to 25 due URLs, 3 per host, skipping hosts that answered 429/503 in the last hour |
+| `advercio_seo_links` | hourly | `Links\LinkMonitor::run()`: indexes up to 1,000 more posts (20-second budget, runtime cache flushed between batches of 100) until the site is fully indexed; internal link targets are resolved to post ids (`target_id`), then (only if `link_check_enabled`) checks up to 25 due URLs, 3 per host, skipping hosts that answered 429/503 in the last hour |
+
+## Internal links, planner and intelligence
+
+- `LinkMonitor::index_post()` resolves each internal URL with `url_to_postid()` (the front page by `page_on_front`) into `target_id`, also for rows that already exist, so a changed permalink is picked up on the next save or re-index. Links in menus, widgets and templates are not seen.
+- `Linker` (pure) splits HTML into tags, comments and text; text inside `a`, headings, `code`/`pre`, `button`, form fields, `figcaption`, `script`/`style`, `iframe`/`svg` and media/caption/code shortcodes is never matched. Matching is case-insensitive with Unicode word boundaries (letters, digits and combining marks), so Hindi matras don't break words. `InternalLinks::apply()` checks `edit_post` on the source, that it doesn't already link to the target and that the phrase is still linkable, then saves with `wp_update_post()` (kses and revisions apply).
+- `Tasks::can_assign()`: assignees need `edit_post` on the task's post (or `edit_posts`). Planners (`advercio_seo_edit_meta`) create and delete; assignees may change the status of their own tasks.
+- `Intent`, `Entities` and `Clusters::cluster()` are pure and unit-tested. Clusters use single-link clustering (Jaccard ≥ 0.34 on title/keyword words plus tag ids; a shared focus keyword always joins) over the 2,000 newest items.
+
+## AI assistant
+
+`Ai\Assistant::suggest()` runs only when `blocker()` is empty: `ai_enabled`, a provider from `advercio_seo_ai_providers`, consent recorded for that provider id, and a stored key. The user needs `advercio_seo_edit_meta` and `edit_post`. Limits: `ai_daily_limit` (site) and `ai_user_daily_limit` per UTC day; failed requests are not counted. The prompt puts the article in `<article>` tags and tells the model to treat it as data. Only the title and plain text (max 6,000 characters) are sent. The Anthropic provider posts to `https://api.anthropic.com/v1/messages` with `anthropic-version: 2026-10-21`, `output_config.effort = low`, server-side refusal fallbacks (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`) and no sampling parameters; error types map to plain messages and `stop_reason: refusal` is reported as declined. The log records field, post, model and token counts only.
 
 ## Migration safety
 

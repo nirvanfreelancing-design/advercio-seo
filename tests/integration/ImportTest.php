@@ -45,12 +45,12 @@ class ImportTest extends IntegrationTestCase {
 		return Datasets::preview( $token );
 	}
 
-	public function test_tables_exist_for_db_v6() {
+	public function test_import_tables_exist() {
 		global $wpdb;
 		foreach ( array( 'import_sets', 'import_gsc', 'import_ga4' ) as $t ) {
 			$this->assertSame( Installer::table( $t ), $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', Installer::table( $t ) ) ) );
 		}
-		$this->assertSame( '6', (string) get_option( Installer::DB_OPTION ) );
+		$this->assertSame( (string) ADVERCIO_SEO_DB_VERSION, (string) get_option( Installer::DB_OPTION ) );
 	}
 
 	public function test_import_records_source_period_and_keeps_services_apart() {

@@ -1,7 +1,7 @@
 /* Advercio SEO admin styles. Scoped to .advercio-* classes. */
 :root {
 	--adv-ink: #0f172a;
-	--adv-muted: #64748b;
+	--adv-muted: #50607a;
 	--adv-line: #e2e8f0;
 	--adv-bg: #f8fafc;
 	--adv-card: #ffffff;
@@ -170,3 +170,8 @@ tr.is-disabled td { opacity: .55; }
 .advercio-preview-table { max-height: 360px; overflow: auto; margin: 8px 0; }
 .advercio-import-form .advercio-field { margin-bottom: 10px; }
 .advercio-muted-note { color: #646970; font-size: 12px; }
+.advercio-ai { border-top: 1px solid var(--adv-line); margin-top: 8px; padding-top: 10px; }
+.advercio-ai__list { margin: 6px 0 0; }
+.advercio-ai__list li { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--adv-line); }
+.advercio-inline-form { display: flex; gap: 4px; align-items: center; }
+.advercio-task-form p { margin: 0 0 8px; }
