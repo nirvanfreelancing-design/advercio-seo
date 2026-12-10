@@ -48,7 +48,7 @@ class Crypto {
 	public static function encrypt( $plain, $secret = null ) {
 		$nonce = random_bytes( SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
 		$box   = sodium_crypto_secretbox( (string) $plain, $nonce, self::key( $secret ) );
-		return self::PREFIX . base64_encode( $nonce . $box ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- binary ciphertext encoding.
+		return self::PREFIX . sodium_bin2base64( $nonce . $box, SODIUM_BASE64_VARIANT_ORIGINAL );
 	}
 
 	/**
@@ -63,11 +63,15 @@ class Crypto {
 		if ( 0 !== strpos( $cipher, self::PREFIX ) ) {
 			return null;
 		}
-		$raw = base64_decode( substr( $cipher, strlen( self::PREFIX ) ), true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- binary ciphertext encoding.
-		if ( false === $raw || strlen( $raw ) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ) {
+		try {
+			$raw = sodium_base642bin( substr( $cipher, strlen( self::PREFIX ) ), SODIUM_BASE64_VARIANT_ORIGINAL );
+			if ( strlen( $raw ) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ) {
+				return null;
+			}
+			$plain = sodium_crypto_secretbox_open( substr( $raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), substr( $raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), self::key( $secret ) );
+		} catch ( \Exception $e ) { // SodiumException (invalid base64, wrong lengths).
 			return null;
 		}
-		$plain = sodium_crypto_secretbox_open( substr( $raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), substr( $raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), self::key( $secret ) );
 		return false === $plain ? null : $plain;
 	}
 }
