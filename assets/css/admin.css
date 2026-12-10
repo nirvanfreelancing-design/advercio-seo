@@ -39,6 +39,9 @@
 .advercio-badge--unavailable, .advercio-badge--planned { background: #f1f5f9; color: #475569; }
 .advercio-badge--google-doc { background: #fefce8; color: #854d0e; }
 .advercio-badge--best-practice { background: #f0fdfa; color: #115e59; }
+.advercio-badge--live { background: #ecfdf5; color: #065f46; }
+.advercio-badge--imported { background: #fff7ed; color: #9a3412; }
+.advercio-badge--warning { background: #fef2f2; color: #991b1b; }
 .advercio-empty { text-align: center; padding: 24px 12px; color: var(--adv-muted); }
 .advercio-empty strong { display: block; color: var(--adv-ink); margin-bottom: 4px; }
 .advercio-checks { margin: 8px 0; padding: 0; list-style: none; }
@@ -160,3 +163,10 @@ tr.is-disabled td { opacity: .55; }
 .advercio-history ul { margin: 4px 0 0 0; }
 .advercio-history li { margin: 0; }
 .advercio-history time { font-variant-numeric: tabular-nums; }
+
+/* Google data sources */
+.advercio-steps { margin: 8px 0 12px 20px; list-style: decimal; }
+.advercio-steps li { margin-bottom: 4px; }
+.advercio-preview-table { max-height: 360px; overflow: auto; margin: 8px 0; }
+.advercio-import-form .advercio-field { margin-bottom: 10px; }
+.advercio-muted-note { color: #646970; font-size: 12px; }

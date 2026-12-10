@@ -23,7 +23,7 @@ function advercio_seo_uninstall_site() {
 	if ( empty( $advercio_settings['delete_data_on_uninstall'] ) ) {
 		return; // Default: keep all SEO data so nothing is lost.
 	}
-	foreach ( array( 'advercio_seo_redirects', 'advercio_seo_404', 'advercio_seo_issues', 'advercio_seo_issue_events', 'advercio_seo_log', 'advercio_seo_migration', 'advercio_seo_links', 'advercio_seo_gsc_totals', 'advercio_seo_gsc_pages', 'advercio_seo_gsc_queries', 'advercio_seo_gsc_dims', 'advercio_seo_ga4_totals', 'advercio_seo_ga4_pages' ) as $advercio_table ) {
+	foreach ( array( 'advercio_seo_redirects', 'advercio_seo_404', 'advercio_seo_issues', 'advercio_seo_issue_events', 'advercio_seo_log', 'advercio_seo_migration', 'advercio_seo_links', 'advercio_seo_gsc_totals', 'advercio_seo_gsc_pages', 'advercio_seo_gsc_queries', 'advercio_seo_gsc_dims', 'advercio_seo_ga4_totals', 'advercio_seo_ga4_pages', 'advercio_seo_import_sets', 'advercio_seo_import_gsc', 'advercio_seo_import_ga4' ) as $advercio_table ) {
 		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}{$advercio_table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange
 	}
 	// phpcs:disable WordPress.DB.DirectDatabaseQuery

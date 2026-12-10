@@ -76,6 +76,15 @@ class Grant {
 	}
 
 	/**
+	 * Option holding this grant's data.
+	 *
+	 * @return string
+	 */
+	public function option_name() {
+		return $this->option;
+	}
+
+	/**
 	 * Transient holding the cached access token.
 	 *
 	 * @return string
@@ -128,8 +137,8 @@ class Grant {
 	 * @return string|\WP_Error
 	 */
 	public function begin() {
-		if ( ! Client::is_configured() ) {
-			return new \WP_Error( 'advercio_seo_google_client', __( 'Add the Google OAuth client ID and secret first.', 'advercio-seo' ) );
+		if ( ! Client::is_enabled() ) {
+			return new \WP_Error( 'advercio_seo_google_client', __( 'The direct Google connection is not available yet. Use Site Kit or CSV import.', 'advercio-seo' ) );
 		}
 		$state = OAuth::state();
 		$pkce  = OAuth::pkce();

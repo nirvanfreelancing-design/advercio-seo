@@ -4,6 +4,22 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and [
 
 ## [Unreleased]
 
+### Removed
+- The Google Cloud Console setup steps and the OAuth client ID / client secret fields on the Integrations screen. Site owners no longer need a Google Cloud project, OAuth credentials or billing details. The client is no longer stored in the database (`advercio_seo_google` option).
+
+### Added
+- Site Kit by Google integration (preferred Google connection). It detects whether Site Kit is installed and active, whether its setup is finished, and whether Search Console and GA4 are each connected. Each service gets its own status, property (when Site Kit shows it to the user), sign-in state and step-by-step guidance with links to install, activate or configure Site Kit. Live figures are read through Site Kit's own REST routes as the signed-in user, so Site Kit's permissions, authentication and dashboard sharing apply. No second Google connection, and no reading of Site Kit options or tokens. Search Console: clicks, impressions, CTR, average position, top pages and queries. GA4: Organic Search sessions, engaged sessions, engagement rate, key events and average session duration, plus top landing pages. Results are cached per user for an hour, with a **Refresh live data** button. Site Kit documents no data API for other plugins, so this is labelled as relying on undocumented routes. Missing routes show "unsupported" and point to CSV import.
+- CSV import as the alternative: Search Console performance exports (queries, pages, dates, countries, devices), GA4 landing-page reports and GA4 Organic Search reports (Traffic acquisition, or a report filtered to Organic Search). It validates headers and data types, takes a reporting period (taken from the file when stated), previews before import, detects duplicate rows, re-imported files and overlapping datasets, offers replace or keep both, and keeps an import history with removal. Every dataset records source, dimension, period, file name, hash, user and time, and is shown as **Manually imported**. Search Console and GA4 rows are stored in separate tables and never mixed. Metrics missing from a file are shown as unavailable, never as zero.
+- Search Performance shows a live section (Site Kit) and an imported section (dataset picker). The Overview card uses live Search Console data, or else the latest imported Search Console dataset.
+- The editor **Search** tab loads on first open through the new REST route `GET advercio-seo/v1/search-panel/{id}`. It uses live per-URL Site Kit data, or else imported page-level datasets.
+- Badges *Live · via Site Kit* and *Manually imported*.
+- **Remove old connection** for sites that connected their own OAuth client in v0.2.0: it revokes access at Google, deletes the stored client and tokens, and can also delete synced data.
+- DB version 6: `import_sets`, `import_gsc`, `import_ga4` tables.
+- Filters `advercio_seo_sitekit_environment`, `advercio_seo_sitekit_cache_ttl`, `advercio_seo_direct_oauth_enabled`, `advercio_seo_direct_oauth_client`. Constant `ADVERCIO_SEO_DIRECT_OAUTH`.
+
+### Changed
+- The v0.2.0 direct OAuth connection (`Google\Grant`, `Gsc\Sync`, `Ga4\Sync`) is kept as a module for a future Advercio-managed "Connect Google" option. It is disabled unless `ADVERCIO_SEO_DIRECT_OAUTH` is true and a client is configured server-side. While disabled, no authorization can start and the hourly sync jobs do nothing.
+
 ## [0.2.0] - 2026-12-10
 
 ### Added
