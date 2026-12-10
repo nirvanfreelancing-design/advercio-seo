@@ -41,6 +41,7 @@ class Installer {
 			'import_sets' => $wpdb->prefix . 'advercio_seo_import_sets',
 			'import_gsc'  => $wpdb->prefix . 'advercio_seo_import_gsc',
 			'import_ga4'  => $wpdb->prefix . 'advercio_seo_import_ga4',
+			'tasks'       => $wpdb->prefix . 'advercio_seo_tasks',
 		);
 	}
 
@@ -95,8 +96,13 @@ class Installer {
 	 * @return void
 	 */
 	public static function maybe_upgrade() {
-		if ( (string) get_option( self::DB_OPTION ) !== (string) ADVERCIO_SEO_DB_VERSION ) {
+		$stored = (string) get_option( self::DB_OPTION );
+		if ( $stored !== (string) ADVERCIO_SEO_DB_VERSION ) {
 			self::install();
+			if ( '' !== $stored && (int) $stored < 7 ) {
+				// DB v7 resolves internal link targets: re-index existing links in the hourly batches.
+				\Advercio\SEO\Links\LinkMonitor::reset_index();
+			}
 		}
 	}
 
@@ -231,12 +237,14 @@ class Installer {
 			url text NOT NULL,
 			host varchar(191) NOT NULL DEFAULT '',
 			is_internal tinyint(1) unsigned NOT NULL DEFAULT 0,
+			target_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			status_code smallint(5) unsigned NOT NULL DEFAULT 0,
 			error varchar(255) NOT NULL DEFAULT '',
 			checked_at datetime NULL DEFAULT NULL,
 			PRIMARY KEY  (id),
 			UNIQUE KEY post_url (post_id,url_hash),
 			KEY url_hash (url_hash),
+			KEY target_id (target_id),
 			KEY checked_at (checked_at),
 			KEY status_code (status_code)
 		) $charset;";
@@ -348,6 +356,25 @@ class Installer {
 			active_users int(10) unsigned NULL DEFAULT NULL,
 			PRIMARY KEY  (id),
 			KEY set_key (set_id,key_hash)
+		) $charset;";
+
+		// Content planner tasks (DB v7).
+		$sql[] = "CREATE TABLE {$t['tasks']} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			post_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			type varchar(30) NOT NULL DEFAULT 'custom',
+			title varchar(255) NOT NULL DEFAULT '',
+			note text NULL,
+			assignee bigint(20) unsigned NOT NULL DEFAULT 0,
+			status varchar(20) NOT NULL DEFAULT 'open',
+			due_date date NULL DEFAULT NULL,
+			created_by bigint(20) unsigned NOT NULL DEFAULT 0,
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY  (id),
+			KEY status_due (status,due_date),
+			KEY assignee (assignee,status),
+			KEY post_id (post_id)
 		) $charset;";
 
 		foreach ( $sql as $statement ) {

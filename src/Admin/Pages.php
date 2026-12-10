@@ -1967,31 +1967,16 @@ class Pages {
 	 * @return void
 	 */
 	public function links() {
-		$this->planned(
-			__( 'Internal Linking', 'advercio-seo' ),
-			__( 'Phase 8', 'advercio-seo' ),
-			array(
-				__( 'Link index with incoming/outgoing counts and orphan-page detection', 'advercio-seo' ),
-				__( 'Related-article and anchor-text suggestions with preview', 'advercio-seo' ),
-				__( 'Manual approval and selective insertion — never automatic edits to published content', 'advercio-seo' ),
-			)
-		);
+		( new GrowthScreens( $this->settings ) )->links();
 	}
 
 	/**
-	 * Planner.
+	 * Content Growth Planner.
 	 *
 	 * @return void
 	 */
 	public function planner() {
-		$this->planned(
-			__( 'Content Growth Planner', 'advercio-seo' ),
-			__( 'Phase 8', 'advercio-seo' ),
-			array(
-				__( 'Editorial tasks with assignment based on WordPress permissions', 'advercio-seo' ),
-				__( 'Content calendar, topic clusters and update recommendations from connected data', 'advercio-seo' ),
-			)
-		);
+		( new GrowthScreens( $this->settings ) )->planner();
 	}
 
 	/**

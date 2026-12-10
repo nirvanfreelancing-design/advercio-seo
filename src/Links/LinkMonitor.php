@@ -67,6 +67,7 @@ class LinkMonitor extends AbstractModule {
 			return;
 		}
 		self::index_post( $post );
+		delete_transient( \Advercio\SEO\Intelligence\Clusters::CACHE );
 	}
 
 	/**
@@ -111,13 +112,15 @@ class LinkMonitor extends AbstractModule {
 		$table = self::table();
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$existing = $wpdb->get_col( $wpdb->prepare( "SELECT url_hash FROM {$table} WHERE post_id = %d", $post->ID ) );
-		$wanted   = array();
+		$existing = array();
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT url_hash, target_id FROM {$table} WHERE post_id = %d", $post->ID ), ARRAY_A ) as $row ) {
+			$existing[ $row['url_hash'] ] = (int) $row['target_id'];
+		}
+		$wanted = array();
 		foreach ( $urls as $url ) {
 			$wanted[ md5( $url ) ] = $url;
 		}
-		$remove = array_diff( (array) $existing, array_keys( $wanted ) );
-		foreach ( $remove as $hash ) {
+		foreach ( array_diff( array_keys( $existing ), array_keys( $wanted ) ) as $hash ) {
 			$wpdb->delete(
 				$table,
 				array(
@@ -126,17 +129,32 @@ class LinkMonitor extends AbstractModule {
 				)
 			);
 		}
-		foreach ( array_diff( array_keys( $wanted ), (array) $existing ) as $hash ) {
+		foreach ( $wanted as $hash => $url ) {
+			$host   = Extractor::host( $url );
+			$target = $host === $own ? self::resolve_target( $url ) : 0;
+			if ( isset( $existing[ $hash ] ) ) {
+				if ( $existing[ $hash ] !== $target ) {
+					$wpdb->update(
+						$table,
+						array( 'target_id' => $target ),
+						array(
+							'post_id'  => $post->ID,
+							'url_hash' => $hash,
+						)
+					);
+				}
+				continue;
+			}
 			$known = $wpdb->get_row( $wpdb->prepare( "SELECT status_code, error, checked_at FROM {$table} WHERE url_hash = %s AND checked_at IS NOT NULL LIMIT 1", $hash ), ARRAY_A );
-			$host  = Extractor::host( $wanted[ $hash ] );
 			$wpdb->insert(
 				$table,
 				array(
 					'post_id'     => $post->ID,
 					'url_hash'    => $hash,
-					'url'         => $wanted[ $hash ],
+					'url'         => $url,
 					'host'        => substr( $host, 0, 191 ),
 					'is_internal' => $host === $own ? 1 : 0,
+					'target_id'   => $target,
 					'status_code' => $known ? (int) $known['status_code'] : 0,
 					'error'       => $known ? (string) $known['error'] : '',
 					'checked_at'  => $known ? $known['checked_at'] : null,
@@ -145,6 +163,27 @@ class LinkMonitor extends AbstractModule {
 		}
 		// phpcs:enable
 		return count( $wanted );
+	}
+
+	/**
+	 * Post id an internal URL points to (0 = not a post, or not published content we track).
+	 *
+	 * @param string $url Absolute URL on this site.
+	 * @return int
+	 */
+	public static function resolve_target( $url ) {
+		if ( untrailingslashit( current( explode( '?', $url ) ) ) === untrailingslashit( home_url() ) && 'page' === get_option( 'show_on_front' ) ) {
+			$id = (int) get_option( 'page_on_front' );
+		} else {
+			$id = (int) url_to_postid( $url );
+		}
+		if ( $id ) {
+			$post = get_post( $id );
+			if ( ! $post || ! in_array( $post->post_type, Meta::post_types(), true ) ) {
+				$id = 0;
+			}
+		}
+		return $id;
 	}
 
 	/**

@@ -149,4 +149,37 @@ class Text {
 	public static function contains( $haystack, $phrase ) {
 		return self::count_phrase( $haystack, $phrase ) > 0;
 	}
+
+	/**
+	 * Common English and Hindi function words, ignored when comparing topics.
+	 *
+	 * @return array<string, bool>
+	 */
+	public static function stopwords() {
+		static $set = null;
+		if ( null === $set ) {
+			$words = 'a an and are as at be been but by can could did do does for from had has have how i if in into is it its just more most my new no not of on or our out over so than that the their them then there these they this to up us was we were what when where which who why will with would you your about after all also any before being both during each few here him his her she he me only other own same some such through too under until very off once again further while against between because above below down should now am may might must shall year years'
+				. ' का की के को में से पर और है हैं था थे थी हो होता होती होते ने भी तो ही यह वह ये वे इस उस इन उन एक कि जो कर करने किया किए गया गई गए लिए साथ तक बाद कुछ अब जब तब या नहीं हुआ हुई हुए रहा रही रहे दिया दी जा जाता जाती सकता सकते अपने अपनी अपना बहुत सभी कोई क्या क्यों कैसे कहां यहां वहां';
+			$set   = array_fill_keys( explode( ' ', $words ), true );
+		}
+		return $set;
+	}
+
+	/**
+	 * Distinct content words of a text: normalised, stopwords and one-character words removed.
+	 *
+	 * @param string $text Plain text.
+	 * @return string[]
+	 */
+	public static function keywords( $text ) {
+		$stop = self::stopwords();
+		$out  = array();
+		foreach ( self::words( self::normalize( $text ) ) as $word ) {
+			if ( isset( $stop[ $word ] ) || self::length( $word ) < 2 || ctype_digit( $word ) ) {
+				continue;
+			}
+			$out[ $word ] = true;
+		}
+		return array_keys( $out );
+	}
 }

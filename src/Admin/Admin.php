@@ -24,6 +24,7 @@ use Advercio\SEO\Gsc\Connection as GscConnection;
 use Advercio\SEO\Gsc\Sync as GscSync;
 use Advercio\SEO\Import\Csv;
 use Advercio\SEO\Import\Datasets;
+use Advercio\SEO\Links\InternalLinks;
 use Advercio\SEO\Links\LinkMonitor;
 use Advercio\SEO\Meta\Meta;
 use Advercio\SEO\Migration\Migrator;
@@ -31,6 +32,7 @@ use Advercio\SEO\Monitor\Auditor;
 use Advercio\SEO\Monitor\Availability;
 use Advercio\SEO\Monitor\Issues;
 use Advercio\SEO\Monitor\NotFoundMonitor;
+use Advercio\SEO\Planner\Tasks;
 use Advercio\SEO\Redirects\Repository;
 use Advercio\SEO\SiteKit\SiteKit;
 use Advercio\SEO\Sitemaps\Sitemaps;
@@ -87,6 +89,9 @@ class Admin extends AbstractModule {
 			'migration_rollback' => 'handle_migration_rollback',
 			'migration_backup' => 'handle_migration_backup',
 			'link_action'     => 'handle_link_action',
+			'link_insert'     => 'handle_link_insert',
+			'task_save'       => 'handle_task_save',
+			'task_status'     => 'handle_task_status',
 			'google_legacy_remove' => 'handle_google_legacy_remove',
 			'sitekit_refresh' => 'handle_sitekit_refresh',
 			'import_upload'   => 'handle_import_upload',
@@ -666,8 +671,9 @@ class Admin extends AbstractModule {
 				$batch = LinkMonitor::index_batch( 100 );
 				$n    += $batch;
 			} while ( $batch > 0 && ! LinkMonitor::state()['complete'] && microtime( true ) < $deadline );
+			$return = isset( $_GET['return'] ) && 'links' === $_GET['return'] ? 'links' : '404';
 			/* translators: %d posts */
-			$this->back( '404', sprintf( __( 'Indexed links in %d post(s). Remaining posts are indexed hourly.', 'advercio-seo' ), $n ) );
+			$this->back( $return, sprintf( __( 'Indexed links in %d post(s). Remaining posts are indexed hourly.', 'advercio-seo' ), $n ) );
 		}
 		if ( 'check' === $do ) {
 			if ( ! $this->settings->get( 'link_check_enabled' ) ) {
@@ -689,6 +695,60 @@ class Admin extends AbstractModule {
 			$this->back( '404', __( 'URL queued for re-checking.', 'advercio-seo' ) );
 		}
 		$this->back( '404', __( 'Unknown action.', 'advercio-seo' ), 'error' );
+	}
+
+	/**
+	 * Insert one approved internal link (the user must be able to edit the source post).
+	 *
+	 * @return void
+	 */
+	public function handle_link_insert() {
+		$this->guard( Capabilities::VIEW_REPORTS, 'advercio_seo_link_insert' );
+		$source = isset( $_POST['source'] ) ? absint( $_POST['source'] ) : 0;
+		$target = isset( $_POST['target'] ) ? absint( $_POST['target'] ) : 0;
+		$phrase = isset( $_POST['phrase'] ) ? sanitize_text_field( wp_unslash( $_POST['phrase'] ) ) : '';
+		$result = InternalLinks::apply( $source, $target, $phrase );
+		$args   = array(
+			'view' => 'suggest',
+			'post' => $target,
+		);
+		if ( is_wp_error( $result ) ) {
+			$this->back( 'links', $result->get_error_message(), 'error', $args );
+		}
+		/* translators: 1: anchor phrase, 2: post title */
+		$this->back( 'links', sprintf( __( 'Linked "%1$s" in "%2$s".', 'advercio-seo' ), $phrase, get_the_title( $source ) ), 'success', $args );
+	}
+
+	/**
+	 * Create a planner task.
+	 *
+	 * @return void
+	 */
+	public function handle_task_save() {
+		$this->guard( Capabilities::EDIT_META, 'advercio_seo_task_save' );
+		$data   = isset( $_POST['task'] ) && is_array( $_POST['task'] ) ? wp_unslash( $_POST['task'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised in Tasks::create().
+		$view   = isset( $_POST['return_view'] ) && 'recommend' === $_POST['return_view'] ? 'recommend' : 'plan';
+		$result = Tasks::create( $data );
+		if ( is_wp_error( $result ) ) {
+			$this->back( 'planner', $result->get_error_message(), 'error', array( 'view' => $view ) );
+		}
+		$this->back( 'planner', __( 'Task added to the plan.', 'advercio-seo' ), 'success', array( 'view' => $view ) );
+	}
+
+	/**
+	 * Update or delete a planner task. Assignees can update their own tasks.
+	 *
+	 * @return void
+	 */
+	public function handle_task_status() {
+		$this->guard( Capabilities::VIEW_REPORTS, 'advercio_seo_task_status' );
+		$id     = isset( $_POST['task'] ) ? absint( $_POST['task'] ) : 0;
+		$status = isset( $_POST['status'] ) ? sanitize_key( wp_unslash( $_POST['status'] ) ) : '';
+		$result = 'delete' === $status ? Tasks::delete( $id ) : Tasks::set_status( $id, $status );
+		if ( is_wp_error( $result ) ) {
+			$this->back( 'planner', $result->get_error_message(), 'error' );
+		}
+		$this->back( 'planner', 'delete' === $status ? __( 'Task deleted.', 'advercio-seo' ) : __( 'Task updated.', 'advercio-seo' ) );
 	}
 
 	/**
