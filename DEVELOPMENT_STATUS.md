@@ -44,7 +44,7 @@ _Last updated: 2026-12-10_
 |---|---|
 | PHP lint (all files), JS syntax | ✅ pass |
 | PHPCS (WordPress-Extra, Docs, PHPCompatibilityWP 7.4+) | ✅ 0 errors, 0 warnings |
-| PHPStan level 5 | ✅ no errors |
+| PHPStan level 5 (PHPStan 2.4 with phpstan-wordpress 2.0.5, as in CI) | ✅ no errors |
 | PHPUnit unit suite | ✅ 64 tests, 217 assertions |
 | PHPUnit integration suite on WordPress 6.7.1 + SQLite | ✅ 49 tests, 314 assertions |
 | PHPUnit integration suite on WordPress 6.7.1 + MariaDB 10.11 (local) | ✅ 49 tests, 314 assertions |

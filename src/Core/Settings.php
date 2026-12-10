@@ -211,7 +211,7 @@ class Settings {
 		}
 		switch ( $type ) {
 			case 'bool':
-				return (bool) $value && 'false' !== $value && '0' !== $value;
+				return (bool) $value && 'false' !== $value; // '0' is already falsy.
 			case 'int':
 				return max( 0, (int) $value );
 			case 'url':
