@@ -4,9 +4,9 @@ _Last updated: 2026-12-10_
 
 | Item | Value |
 |---|---|
-| Current version | `0.2.0`, prepared and not released (plugin header, `ADVERCIO_SEO_VERSION`, readme Stable tag, CHANGELOG) |
-| DB version | `5` (`2` in v0.1.0) |
-| Current branch | `claude/confident-heisenberg-vdbvc7` (the cloud session branch; see "GitHub repository status") |
+| Current version | `0.2.0` released; Site Kit / CSV import work is Unreleased (CHANGELOG) |
+| DB version | `6` (adds the CSV import tables; `5` in v0.2.0) |
+| Current branch | `claude/project-thread-65xwtn` (Site Kit integration, PR into `develop`) |
 | Latest feature commit | see `git log` (migration, bulk editor, link checker, release hardening) |
 | Current phase | Phases 1–3, 6 and 7 ✅ (6 and 7 unreleased, in the PR into `develop`). Phases 4, 5, 8, 9 and 10 partial (see DEVELOPMENT_PLAN.md). |
 | Latest release | **v0.1.0**, published 2026-12-10 from `main` at `6e2fea2` by the Release workflow (run 48486494627). Assets: `advercio-seo.zip` (SHA-256 `11b6ad1f…dbcf`, verified after download) and `advercio-seo.zip.sha256`. |
@@ -36,28 +36,22 @@ _Last updated: 2026-12-10_
 - Outgoing link index and opt-in broken-link checker.
 - Technical monitoring (unreleased): availability monitor for robots.txt, sitemaps, the homepage and important URLs; duplicate-description and canonical audit checks; issue resolution history.
 - Search Console and GA4 (unreleased): shared OAuth client, separate encrypted grants with PKCE, quota-aware sync, Search Performance dashboard (GA4 in its own section), Overview figures, editor Search tab.
+- Google data without Google Cloud setup (unreleased): the OAuth client ID/secret UI is removed. Live Search Console and GA4 data come through Google Site Kit (its own permission-checked REST routes, run as the signed-in user; Site Kit documents no data API for other plugins, so this is labelled and fails safe to "unavailable"). Separate status per service. CSV import of Search Console performance, GA4 landing-page and GA4 Organic Search reports with validation, preview, duplicate detection, replace and remove. The direct OAuth code stays behind `ADVERCIO_SEO_DIRECT_OAUTH` until an Advercio-managed app is production-ready.
 - MySQL 8.0 and MariaDB 10.6 CI jobs; multisite activation/uninstall verified; translation template; Dependabot for Actions and Composer; readme.txt with FAQ and privacy notes.
 
-## Tests executed (this session, Linux, PHP 8.3)
+## Tests executed (Site Kit / CSV import round, Linux, PHP 8.3)
 
 | Test | Result |
 |---|---|
 | PHP lint (all files), JS syntax | ✅ pass |
 | PHPCS (WordPress-Extra, Docs, PHPCompatibilityWP 7.4+) | ✅ 0 errors, 0 warnings |
-| PHPStan level 5 (PHPStan 2.4 with phpstan-wordpress 2.0.5, as in CI) | ✅ no errors |
-| PHPUnit unit suite | ✅ 64 tests, 217 assertions |
-| PHPUnit integration suite on WordPress 6.7.1 + SQLite | ✅ 49 tests, 314 assertions |
-| PHPUnit integration suite on WordPress 6.7.1 + MariaDB 10.11 (local) | ✅ 49 tests, 314 assertions |
-| Multisite (MariaDB, manual script): network activation creates all 6 tables on every site, a site created later gets them on first load, uninstall drops data only on the site that opted in and keeps the other site's data | ✅ |
-| WP-CLI 3.0.1: `migrate --dry-run`, `migrate --yes`, `rollback`, `backup`, `audit`, `flush-sitemaps` | ✅ |
-| Browser (Playwright/Chromium): all 19 screens with no PHP notices; migration dry run → start → verification → rollback; backup download; bulk edit with Hindi text saved; link re-index, enabling checks, batch check, broken-link list | ✅ |
-| Browser: Integrations (Google account, Search Console and GA4 cards), Search Performance (all ranges, both sections, chart tooltips), Overview card and editor Search tab with seeded Search Console and GA4 data | ✅ |
-| Browser: Technical SEO availability card with real loopback requests (robots.txt, sitemap index and children, homepage, a missing important URL reported on the second run, a foreign URL skipped), finding history, Automation Center job list | ✅ |
-| Package build (version consistency, ZIP contents) | ✅ |
-| Earlier session: live HTTP checks of sitemaps, robots.txt, redirects, 404 logging, head tags and JSON-LD | ✅ (unchanged code paths) |
-| PHP 7.4 / WordPress 6.2, MySQL 8.0 in CI | ⏳ see the latest GitHub Actions run |
+| PHPStan level 5 (PHPStan 2.4 with phpstan-wordpress 2.0.5) | ✅ no errors |
+| PHPUnit unit suite | ✅ 89 tests, 348 assertions |
+| PHPUnit integration suite on WordPress 6.7.1 + SQLite (includes Site Kit missing / inactive / disconnected / no-access / reauth / connected / unavailable-data states against fake Site Kit routes, and the import flow) | ✅ 65 tests, 427 assertions |
+| Browser (Playwright/Chromium): Integrations with Site Kit missing (install guidance, no client ID/secret fields); GSC CSV upload → preview → import; duplicate file warning; GA4 landing CSV import; import history; Performance and Overview with imported data; Integrations, Performance and editor Search tab with a simulated connected Site Kit; no PHP notices | ✅ |
+| PHP 7.4 / WordPress 6.2, MySQL 8.0, MariaDB in CI | ⏳ see the PR's GitHub Actions run |
 
-Bugs found by these tests in this round: phpcbf rewrote `%sep%`/`%sitename%` placeholders in new help text again (fixed by passing variables through `sprintf`); WP-CLI rejected `--yes` until it was declared in the command docs; translator comments missing on three strings.
+Bugs found in this round: the CSV number parser read `0.666` as a thousands-grouped number (fixed: dot grouping only when unambiguous).
 
 ## Known issues / limitations
 
@@ -65,7 +59,9 @@ Bugs found by these tests in this round: phpcbf rewrote `%sep%`/`%sitename%` pla
 - Template variables without an Advercio equivalent (for example `%%primary_category%%`, custom fields) are removed during migration and counted in the preview.
 - Not yet tested: third-party theme matrix, real Yoast/Rank Math coexistence, very large sites (100k+ posts) for migration and link indexing speed.
 - The meta box is a classic meta box (works in the block editor); a native block-editor sidebar panel is a later enhancement.
-- Search Console and GA4 are tested against simulated Google APIs only. They have not been run against real Google yet.
+- Site Kit is tested against simulated Site Kit REST routes (shapes taken from Site Kit 1.194.0 source), not a real Site Kit install connected to Google. Those routes are internal to Site Kit and could change in a future Site Kit release; the plugin then shows "unavailable" and the CSV import still works.
+- Non-admin users who see Site Kit's shared dashboard get data but no property ID (Site Kit hides it from them).
+- Site Kit data is fetched per user on page view (cached for an hour); there is no background sync because WP-Cron has no signed-in user.
 - AI and keyword providers aren't implemented. Their screens say so explicitly.
 
 ## Remaining tasks
@@ -74,4 +70,4 @@ See DEVELOPMENT_PLAN.md → "Next tasks".
 
 ## Exact next action
 
-Owner: review the pull request into `develop` (Phases 6 and 7, version 0.2.0). After it is merged, and only with the owner's approval: merge `develop` into `main`, tag `v0.2.0` and run the Release workflow. Before or after release, test Search Console and GA4 on a real site with a Google OAuth client, and check the availability monitor on a real host (some hosts block loopback requests; the monitor then shows one warning).
+Owner: review the Site Kit / CSV import PR into `develop`. Then test it on a real site with Site Kit connected to Search Console and GA4, and with real CSV exports from both tools.

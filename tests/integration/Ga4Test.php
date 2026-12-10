@@ -31,7 +31,7 @@ class Ga4Test extends IntegrationTestCase {
 		add_filter( 'pre_http_request', array( $this, 'google' ), 10, 3 );
 		$this->admin = $this->user( 'administrator' );
 		wp_set_current_user( $this->admin );
-		$this->assertTrue( Client::save( '123-abc.apps.googleusercontent.com', 'client-secret-value' ) );
+		$this->enable_direct_oauth();
 	}
 
 	protected function tearDown(): void {
@@ -113,11 +113,16 @@ class Ga4Test extends IntegrationTestCase {
 		$this->assertFalse( GscConnection::is_connected(), 'Connecting GA4 does not connect Search Console.' );
 		$this->assertStringNotContainsString( 'RT-ga4-code', serialize( get_option( Connection::OPTION ) ), 'Refresh token encrypted.' );
 
-		// Changing the client ID disconnects every service.
+		// Removing the direct connection revokes and deletes every service's tokens.
 		$this->assertTrue( GscConnection::grant()->complete( $gsc['state'], 'good-code' ) );
-		Client::save( '999-other.apps.googleusercontent.com', 'other-secret' );
+		update_option( Client::OPTION, array( 'client_id' => 'legacy.apps.googleusercontent.com' ), false );
+		$this->assertTrue( Client::has_legacy() );
+		Client::forget();
 		$this->assertFalse( Connection::is_connected() );
 		$this->assertFalse( GscConnection::is_connected() );
+		$this->assertFalse( Client::has_legacy() );
+		$revokes = array_filter( $this->calls, static function ( $c ) { return 'https://oauth2.googleapis.com/revoke' === $c[1]; } );
+		$this->assertCount( 2, $revokes );
 	}
 
 	public function test_sync_reports_backoff_and_disconnect() {

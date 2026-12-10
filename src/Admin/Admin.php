@@ -22,6 +22,8 @@ use Advercio\SEO\Google\SyncBase;
 use Advercio\SEO\Gsc\Api as GscApi;
 use Advercio\SEO\Gsc\Connection as GscConnection;
 use Advercio\SEO\Gsc\Sync as GscSync;
+use Advercio\SEO\Import\Csv;
+use Advercio\SEO\Import\Datasets;
 use Advercio\SEO\Links\LinkMonitor;
 use Advercio\SEO\Meta\Meta;
 use Advercio\SEO\Migration\Migrator;
@@ -30,6 +32,7 @@ use Advercio\SEO\Monitor\Availability;
 use Advercio\SEO\Monitor\Issues;
 use Advercio\SEO\Monitor\NotFoundMonitor;
 use Advercio\SEO\Redirects\Repository;
+use Advercio\SEO\SiteKit\SiteKit;
 use Advercio\SEO\Sitemaps\Sitemaps;
 
 defined( 'ABSPATH' ) || exit;
@@ -84,8 +87,12 @@ class Admin extends AbstractModule {
 			'migration_rollback' => 'handle_migration_rollback',
 			'migration_backup' => 'handle_migration_backup',
 			'link_action'     => 'handle_link_action',
-			'google_save_client' => 'handle_google_save_client',
-			'google_forget_client' => 'handle_google_forget_client',
+			'google_legacy_remove' => 'handle_google_legacy_remove',
+			'sitekit_refresh' => 'handle_sitekit_refresh',
+			'import_upload'   => 'handle_import_upload',
+			'import_confirm'  => 'handle_import_confirm',
+			'import_cancel'   => 'handle_import_cancel',
+			'import_delete'   => 'handle_import_delete',
 			'google_callback' => 'handle_google_callback',
 			'gsc_connect'     => 'handle_gsc_connect',
 			'gsc_property'    => 'handle_gsc_property',
@@ -190,6 +197,7 @@ class Admin extends AbstractModule {
 					'problem'   => __( 'Problems', 'advercio-seo' ),
 					'chars'     => __( 'characters', 'advercio-seo' ),
 					'running'   => __( 'Running audit…', 'advercio-seo' ),
+					'searchError' => __( 'Search data could not be loaded.', 'advercio-seo' ),
 				),
 			)
 		);
@@ -684,33 +692,123 @@ class Admin extends AbstractModule {
 	}
 
 	/**
-	 * Save the Google OAuth client (shared by Search Console and GA4).
+	 * Remove the v0.2.0 direct Google connection: revoke and delete tokens and the stored
+	 * client, optionally delete the data it synced.
 	 *
 	 * @return void
 	 */
-	public function handle_google_save_client() {
-		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_google_save_client' );
-		if ( GoogleClient::uses_constants() ) {
-			$this->back( 'integrations', __( 'The OAuth client is defined in wp-config.php.', 'advercio-seo' ), 'warning' );
+	public function handle_google_legacy_remove() {
+		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_google_legacy_remove' );
+		GoogleClient::forget();
+		if ( ! empty( $_POST['delete_data'] ) ) {
+			GscSync::delete_data();
+			Ga4Sync::delete_data();
 		}
-		$id     = isset( $_POST['client_id'] ) ? sanitize_text_field( wp_unslash( $_POST['client_id'] ) ) : '';
-		$secret = isset( $_POST['client_secret'] ) ? trim( (string) wp_unslash( $_POST['client_secret'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- secret is stored encrypted verbatim, never output.
-		$result = GoogleClient::save( $id, $secret );
-		if ( is_wp_error( $result ) ) {
-			$this->back( 'integrations', $result->get_error_message(), 'error' );
-		}
-		$this->back( 'integrations', __( 'OAuth client saved. Now connect Search Console and/or GA4.', 'advercio-seo' ) );
+		$this->back( 'integrations', __( 'The old direct Google connection was removed and its access revoked at Google.', 'advercio-seo' ) );
 	}
 
 	/**
-	 * Remove the Google OAuth client (disconnects and revokes every service).
+	 * Clear the current user's cached Site Kit data.
 	 *
 	 * @return void
 	 */
-	public function handle_google_forget_client() {
-		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_google_forget_client' );
-		GoogleClient::forget();
-		$this->back( 'integrations', __( 'OAuth client removed; Google access revoked.', 'advercio-seo' ) );
+	public function handle_sitekit_refresh() {
+		$this->guard( Capabilities::VIEW_REPORTS, 'advercio_seo_sitekit_refresh' );
+		SiteKit::clear_cache();
+		$return = isset( $_POST['return'] ) && 'performance' === $_POST['return'] ? 'performance' : 'integrations';
+		$this->back( $return, __( 'Site Kit data refreshed.', 'advercio-seo' ) );
+	}
+
+	/**
+	 * Upload a CSV export and show a preview (nothing is imported yet).
+	 *
+	 * @return void
+	 */
+	public function handle_import_upload() {
+		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_import_upload' );
+		if ( empty( $_FILES['csv']['tmp_name'] ) || ! is_uploaded_file( $_FILES['csv']['tmp_name'] ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+			$this->back( 'integrations', __( 'No file uploaded.', 'advercio-seo' ), 'error', array( 'tab' => 'import' ) );
+		}
+		if ( (int) $_FILES['csv']['size'] > 5 * MB_IN_BYTES ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+			$this->back( 'integrations', __( 'File too large (5 MB max).', 'advercio-seo' ), 'error', array( 'tab' => 'import' ) );
+		}
+		$name = isset( $_FILES['csv']['name'] ) ? sanitize_file_name( wp_unslash( $_FILES['csv']['name'] ) ) : 'import.csv'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		if ( ! preg_match( '/\.(csv|txt|tsv)$/i', $name ) ) {
+			$this->back( 'integrations', __( 'Upload a .csv file exported from Search Console or GA4.', 'advercio-seo' ), 'error', array( 'tab' => 'import' ) );
+		}
+		$type    = isset( $_POST['type'] ) ? sanitize_key( wp_unslash( $_POST['type'] ) ) : '';
+		$content = (string) file_get_contents( $_FILES['csv']['tmp_name'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$parsed  = Csv::parse(
+			$content,
+			$type,
+			array(
+				'start'             => isset( $_POST['start'] ) ? sanitize_text_field( wp_unslash( $_POST['start'] ) ) : '',
+				'end'               => isset( $_POST['end'] ) ? sanitize_text_field( wp_unslash( $_POST['end'] ) ) : '',
+				'organic_confirmed' => ! empty( $_POST['organic_confirmed'] ),
+			)
+		);
+		$token = Datasets::stash( $parsed, $name, hash( 'sha256', $content ) );
+		wp_safe_redirect( Ui::url( 'integrations', array( 'preview' => $token ) ) . '#advercio-import' );
+		exit;
+	}
+
+	/**
+	 * Import a previewed file.
+	 *
+	 * @return void
+	 */
+	public function handle_import_confirm() {
+		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_import_confirm' );
+		$token   = isset( $_POST['token'] ) ? sanitize_text_field( wp_unslash( $_POST['token'] ) ) : '';
+		$preview = Datasets::preview( $token );
+		if ( null === $preview ) {
+			$this->back( 'integrations', __( 'The preview expired. Upload the file again.', 'advercio-seo' ), 'error' );
+		}
+		$replace = isset( $_POST['replace'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['replace'] ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- absint.
+		$result  = Datasets::import( $preview, $replace );
+		if ( is_wp_error( $result ) ) {
+			$this->back( 'integrations', $result->get_error_message(), 'error', array( 'preview' => $token ) );
+		}
+		Datasets::discard( $token );
+		$set = Datasets::get( $result );
+		/* translators: 1: rows 2: start 3: end */
+		$this->back( 'integrations', sprintf( __( 'Imported %1$d row(s) for %2$s to %3$s. The data is labelled as manually imported.', 'advercio-seo' ), $set ? $set['row_count'] : 0, $set ? $set['period_start'] : '', $set ? $set['period_end'] : '' ) );
+	}
+
+	/**
+	 * Discard a preview.
+	 *
+	 * @return void
+	 */
+	public function handle_import_cancel() {
+		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_import_cancel' );
+		Datasets::discard( isset( $_POST['token'] ) ? sanitize_text_field( wp_unslash( $_POST['token'] ) ) : '' );
+		$this->back( 'integrations', __( 'Import cancelled.', 'advercio-seo' ), 'warning' );
+	}
+
+	/**
+	 * Remove an imported dataset.
+	 *
+	 * @return void
+	 */
+	public function handle_import_delete() {
+		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_import_delete' );
+		$id = isset( $_POST['id'] ) ? absint( $_POST['id'] ) : 0;
+		if ( ! Datasets::delete( $id ) ) {
+			$this->back( 'integrations', __( 'Dataset not found.', 'advercio-seo' ), 'error' );
+		}
+		$this->back( 'integrations', __( 'Imported dataset removed.', 'advercio-seo' ) );
+	}
+
+	/**
+	 * Stop direct-connection actions while that connection is switched off.
+	 *
+	 * @return void
+	 */
+	private function direct_guard() {
+		if ( ! GoogleClient::is_enabled() ) {
+			$this->back( 'integrations', __( 'The direct Google connection is not available yet. Use Site Kit or CSV import.', 'advercio-seo' ), 'warning' );
+		}
 	}
 
 	/**
@@ -742,6 +840,7 @@ class Admin extends AbstractModule {
 	 */
 	public function handle_gsc_connect() {
 		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_gsc_connect' );
+		$this->direct_guard();
 		$this->connect( GscConnection::grant() );
 	}
 
@@ -752,6 +851,7 @@ class Admin extends AbstractModule {
 	 */
 	public function handle_ga4_connect() {
 		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_ga4_connect' );
+		$this->direct_guard();
 		$this->connect( Ga4Connection::grant() );
 	}
 
@@ -766,6 +866,7 @@ class Admin extends AbstractModule {
 		if ( ! current_user_can( Capabilities::MANAGE_INTEGRATIONS ) ) {
 			wp_die( esc_html__( 'You do not have permission to do that.', 'advercio-seo' ), 403 );
 		}
+		$this->direct_guard();
 		$state = isset( $_GET['state'] ) ? sanitize_text_field( wp_unslash( $_GET['state'] ) ) : '';
 		$grant = GscConnection::grant();
 		foreach ( Grant::all() as $candidate ) {
@@ -812,6 +913,7 @@ class Admin extends AbstractModule {
 	 */
 	public function handle_gsc_property() {
 		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_gsc_property' );
+		$this->direct_guard();
 		$property = isset( $_POST['property'] ) ? sanitize_text_field( wp_unslash( $_POST['property'] ) ) : '';
 		$sites    = GscApi::sites();
 		if ( is_wp_error( $sites ) ) {
@@ -831,6 +933,7 @@ class Admin extends AbstractModule {
 	 */
 	public function handle_ga4_property() {
 		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_ga4_property' );
+		$this->direct_guard();
 		$property = isset( $_POST['property'] ) ? sanitize_text_field( wp_unslash( $_POST['property'] ) ) : '';
 		$props    = Ga4Api::properties();
 		if ( is_wp_error( $props ) ) {
@@ -895,6 +998,7 @@ class Admin extends AbstractModule {
 	 */
 	public function handle_gsc_sync() {
 		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_gsc_sync' );
+		$this->direct_guard();
 		$this->sync_now( 'gsc', GscSync::class, __( 'Search Console', 'advercio-seo' ) );
 	}
 
@@ -905,6 +1009,7 @@ class Admin extends AbstractModule {
 	 */
 	public function handle_ga4_sync() {
 		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_ga4_sync' );
+		$this->direct_guard();
 		$this->sync_now( 'ga4', Ga4Sync::class, __( 'GA4', 'advercio-seo' ) );
 	}
 

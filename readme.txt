@@ -56,7 +56,7 @@ Advercio SEO stores 404 request data (URL, referrer, user agent; no IP addresses
 == Changelog ==
 
 = 0.2.0 =
-* Google Search Console and Google Analytics 4 (organic search) reporting with your own read-only Google OAuth client.
+* Google Search Console and Google Analytics 4 (organic search) reporting through Site Kit by Google, or from imported CSV exports. No Google Cloud project or OAuth credentials needed.
 * Availability monitor for robots.txt, sitemaps, the homepage and important URLs; duplicate-description and canonical audit checks; issue resolution history.
 
 = 0.1.0 =

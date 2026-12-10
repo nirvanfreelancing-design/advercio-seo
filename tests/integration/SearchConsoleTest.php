@@ -34,6 +34,7 @@ class SearchConsoleTest extends IntegrationTestCase {
 		add_filter( 'pre_http_request', array( $this, 'google' ), 10, 3 );
 		$this->admin = $this->user( 'administrator' );
 		wp_set_current_user( $this->admin );
+		$this->enable_direct_oauth();
 	}
 
 	protected function tearDown(): void {
@@ -101,29 +102,35 @@ class SearchConsoleTest extends IntegrationTestCase {
 	}
 
 	private function connect() {
-		$this->assertTrue( Client::save( '123-abc.apps.googleusercontent.com', 'client-secret-value' ) );
 		$url = Connection::begin();
 		parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $q );
 		$this->assertTrue( Connection::complete( $q['state'], 'good-code' ) );
 		return $q;
 	}
 
-	public function test_client_validation_and_encrypted_storage() {
-		$this->assertInstanceOf( \WP_Error::class, Client::save( 'not-a-client-id', 'x' ) );
-		$this->assertInstanceOf( \WP_Error::class, Client::save( '123-abc.apps.googleusercontent.com', '' ), 'Secret required the first time.' );
+	public function test_direct_oauth_is_disabled_by_default() {
+		remove_all_filters( 'advercio_seo_direct_oauth_enabled' );
+		$this->assertTrue( Client::is_configured(), 'A client alone does not switch the direct connection on.' );
+		$this->assertFalse( Client::is_enabled() );
+		$this->assertInstanceOf( \WP_Error::class, Connection::begin() );
+		$this->assertSame( 0, Sync::run( 7, 28 )['days'] );
+		$this->assertCount( 0, $this->calls, 'No request reaches Google while switched off.' );
+		remove_all_filters( 'advercio_seo_direct_oauth_client' );
+		add_filter( 'advercio_seo_direct_oauth_enabled', '__return_true' );
+		$this->assertFalse( Client::is_enabled(), 'Enabled without a client stays off.' );
+	}
+
+	public function test_tokens_encrypted_and_secret_never_stored() {
 		$this->connect();
 		$raw = serialize( get_option( Connection::OPTION ) ) . serialize( get_option( Client::OPTION ) ) . serialize( get_transient( Connection::ACCESS_CACHE ) );
-		$this->assertStringNotContainsString( 'client-secret-value', $raw, 'Client secret encrypted.' );
+		$this->assertStringNotContainsString( 'client-secret-value', $raw, 'Client secret is never stored.' );
+		$this->assertFalse( get_option( Client::OPTION, false ), 'No client option is written.' );
 		$this->assertStringNotContainsString( 'RT-SECRET', $raw, 'Refresh token encrypted.' );
 		$this->assertStringNotContainsString( 'AT-1', $raw, 'Access token encrypted.' );
 		$this->assertTrue( Connection::is_connected() );
-		// Empty secret keeps the stored one.
-		$this->assertTrue( Client::save( '123-abc.apps.googleusercontent.com', '' ) );
-		$this->assertTrue( Client::is_configured() );
 	}
 
 	public function test_authorization_request_and_state_rules() {
-		Client::save( '123-abc.apps.googleusercontent.com', 'client-secret-value' );
 		$url = Connection::begin();
 		parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $q );
 		$this->assertSame( Client::redirect_uri(), $q['redirect_uri'] );

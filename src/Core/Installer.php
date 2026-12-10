@@ -38,6 +38,9 @@ class Installer {
 			'gsc_dims'    => $wpdb->prefix . 'advercio_seo_gsc_dims',
 			'ga4_totals'  => $wpdb->prefix . 'advercio_seo_ga4_totals',
 			'ga4_pages'   => $wpdb->prefix . 'advercio_seo_ga4_pages',
+			'import_sets' => $wpdb->prefix . 'advercio_seo_import_sets',
+			'import_gsc'  => $wpdb->prefix . 'advercio_seo_import_gsc',
+			'import_ga4'  => $wpdb->prefix . 'advercio_seo_import_ga4',
 		);
 	}
 
@@ -299,6 +302,52 @@ class Installer {
 			key_events int(10) unsigned NOT NULL DEFAULT 0,
 			PRIMARY KEY  (property,date,url_hash),
 			KEY url_hash (url_hash)
+		) $charset;";
+
+		// Manually imported CSV datasets (DB v6). Search Console and GA4 rows are kept in
+		// separate tables so their metrics can never be mixed; NULL = not in the file.
+		$sql[] = "CREATE TABLE {$t['import_sets']} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			source varchar(20) NOT NULL,
+			dimension varchar(20) NOT NULL,
+			period_start date NOT NULL,
+			period_end date NOT NULL,
+			file_name varchar(190) NOT NULL DEFAULT '',
+			file_hash char(64) NOT NULL,
+			row_count int(10) unsigned NOT NULL DEFAULT 0,
+			metric_columns varchar(255) NOT NULL DEFAULT '',
+			imported_by bigint(20) unsigned NOT NULL DEFAULT 0,
+			imported_at datetime NOT NULL,
+			PRIMARY KEY  (id),
+			KEY source_period (source,period_end),
+			KEY file_hash (file_hash)
+		) $charset;";
+
+		$sql[] = "CREATE TABLE {$t['import_gsc']} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			set_id bigint(20) unsigned NOT NULL,
+			key_hash char(32) NOT NULL,
+			key_value text NOT NULL,
+			clicks int(10) unsigned NOT NULL DEFAULT 0,
+			impressions int(10) unsigned NOT NULL DEFAULT 0,
+			position float NOT NULL DEFAULT 0,
+			PRIMARY KEY  (id),
+			KEY set_key (set_id,key_hash)
+		) $charset;";
+
+		$sql[] = "CREATE TABLE {$t['import_ga4']} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			set_id bigint(20) unsigned NOT NULL,
+			key_hash char(32) NOT NULL,
+			key_value text NOT NULL,
+			sessions int(10) unsigned NOT NULL DEFAULT 0,
+			engaged_sessions int(10) unsigned NULL DEFAULT NULL,
+			engagement_rate double NULL DEFAULT NULL,
+			key_events double NULL DEFAULT NULL,
+			avg_engagement double NULL DEFAULT NULL,
+			active_users int(10) unsigned NULL DEFAULT NULL,
+			PRIMARY KEY  (id),
+			KEY set_key (set_id,key_hash)
 		) $charset;";
 
 		foreach ( $sql as $statement ) {

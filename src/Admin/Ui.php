@@ -120,6 +120,9 @@ class Ui {
 			'planned'     => __( 'Planned', 'advercio-seo' ),
 			'google-doc'  => __( 'Google documentation', 'advercio-seo' ),
 			'best-practice' => __( 'Best practice', 'advercio-seo' ),
+			'live'        => __( 'Live · via Site Kit', 'advercio-seo' ),
+			'imported'    => __( 'Manually imported', 'advercio-seo' ),
+			'warning'     => __( 'Needs attention', 'advercio-seo' ),
 		);
 		$label = isset( $labels[ $kind ] ) ? $labels[ $kind ] : $kind;
 		echo '<span class="advercio-badge advercio-badge--' . esc_attr( $kind ) . '">' . esc_html( $label ) . '</span>';
