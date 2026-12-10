@@ -102,9 +102,9 @@ class Admin extends AbstractModule {
 	}
 
 	/**
-	 * Menu definition: slug => [title, capability, renderer].
+	 * Menu definition: slug => [title, capability, renderer]. PHP stores the numeric slug '404' as an int key.
 	 *
-	 * @return array<string, array{0:string,1:string,2:string}>
+	 * @return array<int|string, array{0:string,1:string,2:string}>
 	 */
 	public static function pages() {
 		return array(
@@ -147,6 +147,7 @@ class Admin extends AbstractModule {
 			58
 		);
 		foreach ( self::pages() as $slug => $def ) {
+			$slug = (string) $slug;
 			$this->hooks[] = (string) add_submenu_page(
 				'advercio-seo',
 				$def[0] . ' ‹ ' . __( 'Advercio SEO', 'advercio-seo' ),
