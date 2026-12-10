@@ -1,6 +1,6 @@
 # Development Status
 
-_Last updated: 2026-12-09_
+_Last updated: 2026-12-10_
 
 | Item | Value |
 |---|---|
@@ -9,15 +9,16 @@ _Last updated: 2026-12-09_
 | Current branch | `claude/confident-heisenberg-vdbvc7` (the cloud session branch; see "GitHub repository status") |
 | Latest feature commit | see `git log` (migration, bulk editor, link checker, release hardening) |
 | Current phase | Phases 1–3 ✅. Phases 4, 5, 7, 8, 9 and 10 partial; Phase 6 not started (see DEVELOPMENT_PLAN.md). |
-| Release readiness | 0.1.0 is release-ready as a code package (all checks below pass). Publishing needs the owner's go-ahead: create `main`, merge, then run the release workflow. |
+| Latest release | **v0.1.0**, published 2026-12-10 from `main` at `6e2fea2` by the Release workflow (run 48486494627). Assets: `advercio-seo.zip` (SHA-256 `11b6ad1f…dbcf`, verified after download) and `advercio-seo.zip.sha256`. |
 
 ## GitHub repository status
 
-- Remote: `https://github.com/nirvanfreelancing-design/advercio-seo`, push verified.
-- **Visibility is currently PUBLIC.** The project brief asks for private. Changing it needs the owner's decision (Settings → General → Danger Zone → Change visibility).
-- The repository was empty, so the first pushed branch (`claude/confident-heisenberg-vdbvc7`) became the default branch. `main` and `develop` have **not** been created yet; they need owner approval. Suggested setup: create `develop` and `main` from this branch, set `main` as the default, and protect `main`.
-- CI workflow: `.github/workflows/ci.yml` runs on push to develop/main/release/feature/fix/claude branches and on PRs. Release workflow: manual, `main` only, `production` environment.
-- Actions use version tags (`@v4`, `@v2`). Pinning to verified commit SHAs is still to do; this session couldn't verify upstream SHAs.
+- Remote: `https://github.com/nirvanfreelancing-design/advercio-seo`.
+- Branches: `main` and `develop` created on 2026-12-10 at `6e2fea2` (owner approved). `claude/confident-heisenberg-vdbvc7` is the cloud session branch.
+- Tag `v0.1.0` and the GitHub release point at `6e2fea2`.
+- **Still the owner's to do in GitHub settings** (this session can't change repository settings): set `main` as the default branch (it is still `claude/confident-heisenberg-vdbvc7`), protect `main`, add required reviewers to the `production` environment, and make the repository private if wanted (it is public).
+- Five Dependabot PRs are open against the old default branch. Retarget or close them once `main` is the default.
+- Actions use version tags, not commit SHAs; Dependabot now proposes updates.
 
 ## Completed
 
@@ -68,4 +69,4 @@ See DEVELOPMENT_PLAN.md → "Next tasks".
 
 ## Exact next action
 
-Owner decisions first (see "GitHub repository status"): make the repository private if wanted, approve creating `develop` and `main`, then merge and run the release workflow for `v0.1.0`. Development then continues with Phase 6 (Search Console OAuth), per DEVELOPMENT_PLAN.md → "Next tasks".
+Owner: finish the repository settings listed above. Development: continue on `develop` with Phase 6 (Search Console OAuth), per DEVELOPMENT_PLAN.md → "Next tasks".
