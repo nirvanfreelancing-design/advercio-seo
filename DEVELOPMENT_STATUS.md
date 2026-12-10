@@ -4,8 +4,9 @@ _Last updated: 2026-12-10_
 
 | Item | Value |
 |---|---|
-| Current version | `0.2.0` released; Site Kit / CSV import work is Unreleased (CHANGELOG) |
+| Current version | `0.3.0` (Site Kit and CSV import; released from `main`) |
 | DB version | `6` (adds the CSV import tables; `5` in v0.2.0) |
+| Release | v0.3.0 via release PR develop → main, approved by the owner on 2026-12-10 |
 | Current branch | `claude/project-thread-65xwtn` (Site Kit integration, PR into `develop`) |
 | Latest feature commit | see `git log` (migration, bulk editor, link checker, release hardening) |
 | Current phase | Phases 1–3, 6 and 7 ✅ (6 and 7 unreleased, in the PR into `develop`). Phases 4, 5, 8, 9 and 10 partial (see DEVELOPMENT_PLAN.md). |
