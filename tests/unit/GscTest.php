@@ -2,7 +2,7 @@
 namespace Advercio\SEO\Tests\Unit;
 
 use Advercio\SEO\Gsc\Metrics;
-use Advercio\SEO\Gsc\OAuth;
+use Advercio\SEO\Google\OAuth;
 use Advercio\SEO\Security\Crypto;
 use PHPUnit\Framework\TestCase;
 

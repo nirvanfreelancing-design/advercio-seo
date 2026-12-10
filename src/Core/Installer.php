@@ -35,6 +35,8 @@ class Installer {
 			'gsc_pages'   => $wpdb->prefix . 'advercio_seo_gsc_pages',
 			'gsc_queries' => $wpdb->prefix . 'advercio_seo_gsc_queries',
 			'gsc_dims'    => $wpdb->prefix . 'advercio_seo_gsc_dims',
+			'ga4_totals'  => $wpdb->prefix . 'advercio_seo_ga4_totals',
+			'ga4_pages'   => $wpdb->prefix . 'advercio_seo_ga4_pages',
 		);
 	}
 
@@ -263,6 +265,29 @@ class Installer {
 			hash char(32) NOT NULL,
 			value text NOT NULL,
 			PRIMARY KEY  (hash)
+		) $charset;";
+
+		// GA4 organic-search figures (channel "Organic Search"); landing-page paths live in gsc_dims.
+		$sql[] = "CREATE TABLE {$t['ga4_totals']} (
+			property char(32) NOT NULL,
+			date date NOT NULL,
+			sessions int(10) unsigned NOT NULL DEFAULT 0,
+			engaged_sessions int(10) unsigned NOT NULL DEFAULT 0,
+			engagement_seconds bigint(20) unsigned NOT NULL DEFAULT 0,
+			key_events int(10) unsigned NOT NULL DEFAULT 0,
+			PRIMARY KEY  (property,date)
+		) $charset;";
+
+		$sql[] = "CREATE TABLE {$t['ga4_pages']} (
+			property char(32) NOT NULL,
+			date date NOT NULL,
+			url_hash char(32) NOT NULL,
+			sessions int(10) unsigned NOT NULL DEFAULT 0,
+			engaged_sessions int(10) unsigned NOT NULL DEFAULT 0,
+			engagement_seconds bigint(20) unsigned NOT NULL DEFAULT 0,
+			key_events int(10) unsigned NOT NULL DEFAULT 0,
+			PRIMARY KEY  (property,date,url_hash),
+			KEY url_hash (url_hash)
 		) $charset;";
 
 		foreach ( $sql as $statement ) {

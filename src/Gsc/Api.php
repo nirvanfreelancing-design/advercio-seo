@@ -7,6 +7,8 @@
 
 namespace Advercio\SEO\Gsc;
 
+use Advercio\SEO\Google\Http;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -25,40 +27,7 @@ class Api {
 	 * @return array<string, mixed>|\WP_Error
 	 */
 	public static function request( $method, $path, $body = null ) {
-		foreach ( array( false, true ) as $force ) {
-			$token = Connection::access_token( $force );
-			if ( is_wp_error( $token ) ) {
-				return $token;
-			}
-			$args = array(
-				'method'  => $method,
-				'timeout' => 30,
-				'headers' => array(
-					'Authorization' => 'Bearer ' . $token,
-					'Accept'        => 'application/json',
-				),
-			);
-			if ( null !== $body ) {
-				$args['headers']['Content-Type'] = 'application/json';
-				$args['body']                    = wp_json_encode( $body );
-			}
-			$res = wp_remote_request( self::BASE . $path, $args );
-			if ( is_wp_error( $res ) ) {
-				return new \WP_Error( 'advercio_seo_gsc_http', __( 'Could not reach Google:', 'advercio-seo' ) . ' ' . $res->get_error_message() );
-			}
-			$code = (int) wp_remote_retrieve_response_code( $res );
-			if ( 401 === $code && ! $force ) {
-				continue;
-			}
-			$data = json_decode( (string) wp_remote_retrieve_body( $res ), true );
-			if ( $code >= 200 && $code < 300 ) {
-				return is_array( $data ) ? $data : array();
-			}
-			$message = is_array( $data ) && isset( $data['error']['message'] ) ? (string) $data['error']['message'] : '';
-			/* translators: 1: HTTP status 2: message */
-			return new \WP_Error( 'advercio_seo_gsc_api_' . $code, sprintf( __( 'Search Console API error %1$d. %2$s', 'advercio-seo' ), $code, $message ), array( 'status' => $code ) );
-		}
-		return new \WP_Error( 'advercio_seo_gsc_auth', __( 'Google did not accept the access token.', 'advercio-seo' ) );
+		return Http::json( Connection::grant(), $method, self::BASE . $path, $body, __( 'Search Console API', 'advercio-seo' ) );
 	}
 
 	/**

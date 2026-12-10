@@ -5,7 +5,7 @@
  * @package Advercio\SEO
  */
 
-namespace Advercio\SEO\Gsc;
+namespace Advercio\SEO\Google;
 
 /**
  * Builds the authorization URL and token request bodies; validates token responses.
@@ -16,6 +16,7 @@ class OAuth {
 	const TOKEN_URL  = 'https://oauth2.googleapis.com/token';
 	const REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
 	const SCOPE      = 'https://www.googleapis.com/auth/webmasters.readonly';
+	const GA4_SCOPE  = 'https://www.googleapis.com/auth/analytics.readonly';
 
 	/**
 	 * Base64url without padding.
@@ -60,21 +61,22 @@ class OAuth {
 	}
 
 	/**
-	 * Authorization URL (read-only Search Console scope, offline access for a refresh token).
+	 * Authorization URL (one read-only scope, offline access for a refresh token).
 	 *
 	 * @param string $client_id    Client id.
 	 * @param string $redirect_uri Redirect URI registered in Google Cloud.
 	 * @param string $state        State.
 	 * @param string $challenge    PKCE challenge.
+	 * @param string $scope        Scope (default: Search Console read-only).
 	 * @return string
 	 */
-	public static function auth_url( $client_id, $redirect_uri, $state, $challenge ) {
+	public static function auth_url( $client_id, $redirect_uri, $state, $challenge, $scope = self::SCOPE ) {
 		return self::AUTH_URL . '?' . http_build_query(
 			array(
 				'client_id'              => $client_id,
 				'redirect_uri'           => $redirect_uri,
 				'response_type'          => 'code',
-				'scope'                  => self::SCOPE,
+				'scope'                  => $scope,
 				'access_type'            => 'offline',
 				'prompt'                 => 'consent',
 				'include_granted_scopes' => 'false',
@@ -129,11 +131,12 @@ class OAuth {
 	/**
 	 * Validate a decoded token response.
 	 *
-	 * @param mixed $data            Decoded JSON.
-	 * @param bool  $require_refresh Whether a refresh token must be present.
+	 * @param mixed  $data            Decoded JSON.
+	 * @param bool   $require_refresh Whether a refresh token must be present.
+	 * @param string $required_scope  Scope that must have been granted.
 	 * @return array{access_token:string, expires_in:int, refresh_token:string, scope:string}|string Error code on failure.
 	 */
-	public static function parse_token( $data, $require_refresh ) {
+	public static function parse_token( $data, $require_refresh, $required_scope = self::SCOPE ) {
 		if ( ! is_array( $data ) ) {
 			return 'invalid_response';
 		}
@@ -143,8 +146,8 @@ class OAuth {
 		if ( empty( $data['access_token'] ) || ! is_string( $data['access_token'] ) ) {
 			return 'missing_access_token';
 		}
-		$scope = isset( $data['scope'] ) ? (string) $data['scope'] : self::SCOPE;
-		if ( ! in_array( self::SCOPE, explode( ' ', $scope ), true ) ) {
+		$scope = isset( $data['scope'] ) ? (string) $data['scope'] : $required_scope;
+		if ( ! in_array( $required_scope, explode( ' ', $scope ), true ) ) {
 			return 'scope_not_granted';
 		}
 		$refresh = isset( $data['refresh_token'] ) ? (string) $data['refresh_token'] : '';

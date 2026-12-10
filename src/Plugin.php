@@ -147,6 +147,7 @@ final class Plugin {
 			Newsroom\Newsroom::class,
 			Links\LinkMonitor::class,
 			Gsc\Sync::class,
+			Ga4\Sync::class,
 		);
 		if ( is_admin() ) {
 			$classes[] = Admin\Admin::class;

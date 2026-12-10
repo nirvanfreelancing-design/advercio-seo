@@ -38,7 +38,7 @@ Post meta (prefix `_advercio_seo_`): `title, description, focus_keyword, related
 
 Term meta: `title, description, canonical, robots_index`.
 
-### Tables (DB version 3)
+### Tables (DB version 4)
 
 | Table | Purpose | Key indexes |
 |---|---|---|
@@ -51,7 +51,9 @@ Term meta: `title, description, canonical, robots_index`.
 | `{prefix}advercio_seo_gsc_totals` | Search Console site totals per day | primary `(property, date)` |
 | `{prefix}advercio_seo_gsc_pages` | Search Console clicks/impressions/position per page per day | primary `(property, date, url_hash)`, `url_hash` |
 | `{prefix}advercio_seo_gsc_queries` | Per page + query per day (Google omits anonymised queries) | primary `(property, date, url_hash, query_hash)`, `query_hash` |
-| `{prefix}advercio_seo_gsc_dims` | Hash → URL / query text lookup | primary `hash` |
+| `{prefix}advercio_seo_gsc_dims` | Hash → URL / query / landing-page text lookup (shared with GA4) | primary `hash` |
+| `{prefix}advercio_seo_ga4_totals` | GA4 Organic Search sessions, engaged sessions, engagement seconds, key events per day | primary `(property, date)` |
+| `{prefix}advercio_seo_ga4_pages` | The same per landing page per day | primary `(property, date, url_hash)`, `url_hash` |
 
 Migration runs are stored in the option `advercio_seo_migration_runs`; link index progress in `advercio_seo_links_state`.
 
@@ -64,6 +66,7 @@ To change the schema, bump `ADVERCIO_SEO_DB_VERSION`, edit `Installer::create_ta
 | 1 | 0.1.0 (dev) | Initial tables |
 | 2 | 0.1.0 | `migration` and `links` tables |
 | 3 | Unreleased | Search Console tables |
+| 4 | Unreleased | GA4 tables |
 
 ## Scheduled jobs
 
@@ -72,18 +75,25 @@ To change the schema, bump `ADVERCIO_SEO_DB_VERSION`, edit `Installer::create_ta
 | `advercio_seo_audit` | daily | `Monitor\Auditor::run()`: site checks plus up to 500 recently modified posts. Resolves findings that are no longer observed. |
 | `advercio_seo_daily` | daily | Prunes the 404 log (retention setting) and the activity log (90 days) |
 | `advercio_seo_gsc_sync` | hourly | `Gsc\Sync::run()` when Search Console is connected: recent 4 days at most every 6 hours, then 7 older days per run until the chosen history is complete; one-hour backoff after 429/5xx; prunes data older than 490 days |
+| `advercio_seo_ga4_sync` | hourly | `Ga4\Sync::run()` when GA4 is connected: same scheduler (recent 3 days every 6 hours, then backfill), two runReport requests per day |
 | `advercio_seo_links` | hourly | `Links\LinkMonitor::run()`: indexes 100 more posts until the site is fully indexed, then (only if `link_check_enabled`) checks up to 25 due URLs, 3 per host, skipping hosts that answered 429/503 in the last hour |
 
 ## Migration safety
 
 `Migration\Migrator` reads a `Migration\Source` (Yoast, Rank Math, or one added with the `advercio_seo_migration_sources` filter). Sources only read. Each write is sanitised with `Meta::sanitize()`, skipped when Advercio already has a value (unless overwrite was chosen), and journalled with its previous value. `verify()` compares the journal with current values; `rollback()` restores previous values only where the current value still equals what the migration wrote, so edits made afterwards survive.
 
-## Search Console
+## Google integrations (Search Console, GA4)
 
-- `Gsc\OAuth` (pure): authorisation URL, PKCE (S256), token request bodies and response parsing, property matching.
-- `Gsc\Connection`: OAuth client (option or `wp-config.php` constants), the authorisation flow and tokens. The option `advercio_seo_gsc` holds the client ID, the client secret and refresh token encrypted with `Security\Crypto` (sodium secretbox; key from `ADVERCIO_SEO_ENCRYPTION_KEY` or the `auth` salt; changing the key means connecting again). The access token is cached encrypted in a transient. The callback is `admin-post.php?action=advercio_seo_gsc_callback`; its `state` is random, single-use, bound to the user who started the flow and expires after 10 minutes.
-- `Gsc\Api`: Search Console API v3 (`sites`, `searchAnalytics/query`, type `web`). One retry with a refreshed token on 401.
-- `Gsc\Sync`: stores one day at a time (totals by date, by page, by page + query up to 50,000 rows) and replaces that day's rows on re-fetch, so sync is idempotent. Data is keyed by a hash of the property; changing the property starts a new history.
-- `Gsc\Reports` / `Gsc\Metrics`: CTR is clicks ÷ impressions over the period, position is impression-weighted. Opportunities and declines are rule-based and labelled so.
+Shared layer in `Google\`:
 
-No Search Console data is fabricated or estimated: screens show an empty or "not connected" state until synced data exists.
+- `OAuth` (pure): authorisation URL for one scope, PKCE (S256), token request bodies, response parsing (the requested scope must be granted), Search Console property matching.
+- `Client`: the site owner's OAuth client, from `ADVERCIO_SEO_GOOGLE_CLIENT_ID` / `ADVERCIO_SEO_GOOGLE_CLIENT_SECRET` or the option `advercio_seo_google` (secret encrypted). Changing the client ID disconnects every service. The redirect URI is `admin-post.php?action=advercio_seo_google_callback` for every service.
+- `Grant`: one authorization per service (option `advercio_seo_gsc` or `advercio_seo_ga4`). The refresh token is encrypted with `Security\Crypto` (sodium secretbox; key from `ADVERCIO_SEO_ENCRYPTION_KEY` or the `auth` salt; changing the key means connecting again) and the access token is cached encrypted in a transient. The `state` is random, single-use, bound to the user who started the flow, expires after 10 minutes, and tells the callback which service started it. `invalid_grant` switches the grant to "connect again".
+- `Http`: authenticated JSON requests; one retry with a refreshed token on 401.
+- `SyncBase`: per-property sync state, recent-days refresh, backfill budget, one-hour backoff on 429/5xx/network errors, retention pruning, chunked inserts.
+
+Search Console (`Gsc\`): `Api` (`sites`, `searchAnalytics/query`, type `web`); `Sync` stores totals by date, rows by page and by page + query (up to 50,000 per day); `Reports` / `Metrics`: CTR is clicks ÷ impressions over the period, position is impression-weighted, opportunities and declines are rule-based and labelled so.
+
+GA4 (`Ga4\`): `Api` (Admin API `accountSummaries`, Data API `runReport`); `Report` (pure) builds requests filtered to `sessionDefaultChannelGroup = Organic Search` and parses responses; `Sync` stores site totals and landing pages per day; `Reports`: engagement rate = engaged sessions ÷ sessions, average engagement time = engagement seconds ÷ sessions. GA4 figures are never combined with Search Console figures.
+
+Each day's rows are replaced on re-fetch, so syncing is idempotent. Data is keyed by a hash of the property; changing the property starts a new history. Nothing is fabricated or estimated: screens show an empty or "not connected" state until synced data exists.

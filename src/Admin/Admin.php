@@ -12,6 +12,13 @@ use Advercio\SEO\Core\Capabilities;
 use Advercio\SEO\Core\Conflicts;
 use Advercio\SEO\Core\Cron;
 use Advercio\SEO\Core\Logger;
+use Advercio\SEO\Ga4\Api as Ga4Api;
+use Advercio\SEO\Ga4\Connection as Ga4Connection;
+use Advercio\SEO\Ga4\Sync as Ga4Sync;
+use Advercio\SEO\Google\Client as GoogleClient;
+use Advercio\SEO\Google\Grant;
+use Advercio\SEO\Google\OAuth;
+use Advercio\SEO\Google\SyncBase;
 use Advercio\SEO\Gsc\Api as GscApi;
 use Advercio\SEO\Gsc\Connection as GscConnection;
 use Advercio\SEO\Gsc\Sync as GscSync;
@@ -75,12 +82,17 @@ class Admin extends AbstractModule {
 			'migration_rollback' => 'handle_migration_rollback',
 			'migration_backup' => 'handle_migration_backup',
 			'link_action'     => 'handle_link_action',
-			'gsc_save_client' => 'handle_gsc_save_client',
+			'google_save_client' => 'handle_google_save_client',
+			'google_forget_client' => 'handle_google_forget_client',
+			'google_callback' => 'handle_google_callback',
 			'gsc_connect'     => 'handle_gsc_connect',
-			'gsc_callback'    => 'handle_gsc_callback',
 			'gsc_property'    => 'handle_gsc_property',
 			'gsc_sync'        => 'handle_gsc_sync',
 			'gsc_disconnect'  => 'handle_gsc_disconnect',
+			'ga4_connect'     => 'handle_ga4_connect',
+			'ga4_property'    => 'handle_ga4_property',
+			'ga4_sync'        => 'handle_ga4_sync',
+			'ga4_disconnect'  => 'handle_ga4_disconnect',
 		);
 		foreach ( $actions as $action => $method ) {
 			add_action( 'admin_post_advercio_seo_' . $action, array( $this, $method ) );
@@ -640,32 +652,43 @@ class Admin extends AbstractModule {
 	}
 
 	/**
-	 * Save the Search Console OAuth client.
+	 * Save the Google OAuth client (shared by Search Console and GA4).
 	 *
 	 * @return void
 	 */
-	public function handle_gsc_save_client() {
-		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_gsc_save_client' );
-		if ( GscConnection::uses_constants() ) {
+	public function handle_google_save_client() {
+		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_google_save_client' );
+		if ( GoogleClient::uses_constants() ) {
 			$this->back( 'integrations', __( 'The OAuth client is defined in wp-config.php.', 'advercio-seo' ), 'warning' );
 		}
 		$id     = isset( $_POST['client_id'] ) ? sanitize_text_field( wp_unslash( $_POST['client_id'] ) ) : '';
 		$secret = isset( $_POST['client_secret'] ) ? trim( (string) wp_unslash( $_POST['client_secret'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- secret is stored encrypted verbatim, never output.
-		$result = GscConnection::save_client( $id, $secret );
+		$result = GoogleClient::save( $id, $secret );
 		if ( is_wp_error( $result ) ) {
 			$this->back( 'integrations', $result->get_error_message(), 'error' );
 		}
-		$this->back( 'integrations', __( 'OAuth client saved. Now connect your Google account.', 'advercio-seo' ) );
+		$this->back( 'integrations', __( 'OAuth client saved. Now connect Search Console and/or GA4.', 'advercio-seo' ) );
+	}
+
+	/**
+	 * Remove the Google OAuth client (disconnects and revokes every service).
+	 *
+	 * @return void
+	 */
+	public function handle_google_forget_client() {
+		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_google_forget_client' );
+		GoogleClient::forget();
+		$this->back( 'integrations', __( 'OAuth client removed; Google access revoked.', 'advercio-seo' ) );
 	}
 
 	/**
 	 * Send the user to Google's consent screen.
 	 *
+	 * @param Grant $grant Grant.
 	 * @return void
 	 */
-	public function handle_gsc_connect() {
-		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_gsc_connect' );
-		$url = GscConnection::begin();
+	private function connect( Grant $grant ) {
+		$url = $grant->begin();
 		if ( is_wp_error( $url ) ) {
 			$this->back( 'integrations', $url->get_error_message(), 'error' );
 		}
@@ -681,29 +704,66 @@ class Admin extends AbstractModule {
 	}
 
 	/**
-	 * OAuth callback from Google. CSRF protection is the single-use, user-bound state
-	 * parameter (a WordPress nonce cannot travel through Google).
+	 * Connect Search Console.
 	 *
 	 * @return void
 	 */
-	public function handle_gsc_callback() {
+	public function handle_gsc_connect() {
+		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_gsc_connect' );
+		$this->connect( GscConnection::grant() );
+	}
+
+	/**
+	 * Connect GA4.
+	 *
+	 * @return void
+	 */
+	public function handle_ga4_connect() {
+		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_ga4_connect' );
+		$this->connect( Ga4Connection::grant() );
+	}
+
+	/**
+	 * OAuth callback from Google for every service. CSRF protection is the single-use,
+	 * user-bound state parameter (a WordPress nonce cannot travel through Google); the
+	 * state also tells which service started the request.
+	 *
+	 * @return void
+	 */
+	public function handle_google_callback() {
 		if ( ! current_user_can( Capabilities::MANAGE_INTEGRATIONS ) ) {
 			wp_die( esc_html__( 'You do not have permission to do that.', 'advercio-seo' ), 403 );
 		}
 		$state = isset( $_GET['state'] ) ? sanitize_text_field( wp_unslash( $_GET['state'] ) ) : '';
+		$grant = GscConnection::grant();
+		foreach ( Grant::all() as $candidate ) {
+			if ( $candidate->has_pending( $state ) ) {
+				$grant = $candidate;
+				break;
+			}
+		}
 		if ( isset( $_GET['error'] ) ) {
 			$err = sanitize_key( wp_unslash( $_GET['error'] ) );
-			GscConnection::complete( $state, '' ); // Consume the state.
+			$grant->complete( $state, '' ); // Consume the state.
 			$this->back( 'integrations', 'access_denied' === $err ? __( 'Connection cancelled on Google’s consent screen.', 'advercio-seo' ) : __( 'Google returned an error:', 'advercio-seo' ) . ' ' . $err, 'warning' );
 		}
 		$code   = isset( $_GET['code'] ) ? sanitize_text_field( wp_unslash( $_GET['code'] ) ) : '';
-		$result = GscConnection::complete( $state, $code );
+		$result = $grant->complete( $state, $code );
 		if ( is_wp_error( $result ) ) {
 			$this->back( 'integrations', $result->get_error_message(), 'error' );
 		}
+		if ( 'ga4' === $grant->id ) {
+			$props = Ga4Api::properties();
+			if ( ! is_wp_error( $props ) && 1 === count( $props ) ) {
+				Ga4Connection::set_property( $props[0]['id'], $props[0]['name'] );
+				/* translators: %s property name */
+				$this->back( 'integrations', sprintf( __( 'GA4 connected. Property %s was selected because it is the only one available. Data appears after the first sync.', 'advercio-seo' ), $props[0]['name'] ) );
+			}
+			$this->back( 'integrations', __( 'GA4 connected. Choose the GA4 property for this site.', 'advercio-seo' ) );
+		}
 		$sites = GscApi::sites();
 		if ( ! is_wp_error( $sites ) ) {
-			$match = \Advercio\SEO\Gsc\OAuth::match_property( wp_list_pluck( $sites, 'site_url' ), home_url( '/' ) );
+			$match = OAuth::match_property( wp_list_pluck( $sites, 'site_url' ), home_url( '/' ) );
 			if ( '' !== $match ) {
 				GscConnection::set_property( $match );
 				/* translators: %s property */
@@ -714,7 +774,7 @@ class Admin extends AbstractModule {
 	}
 
 	/**
-	 * Select the property (must be one the account can read).
+	 * Select the Search Console property (must be one the account can read).
 	 *
 	 * @return void
 	 */
@@ -733,25 +793,50 @@ class Admin extends AbstractModule {
 	}
 
 	/**
-	 * Manual sync (time-boxed).
+	 * Select the GA4 property (must be one the account can read).
 	 *
 	 * @return void
 	 */
-	public function handle_gsc_sync() {
-		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_gsc_sync' );
+	public function handle_ga4_property() {
+		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_ga4_property' );
+		$property = isset( $_POST['property'] ) ? sanitize_text_field( wp_unslash( $_POST['property'] ) ) : '';
+		$props    = Ga4Api::properties();
+		if ( is_wp_error( $props ) ) {
+			$this->back( 'integrations', $props->get_error_message(), 'error' );
+		}
+		foreach ( $props as $p ) {
+			if ( $p['id'] === $property ) {
+				Ga4Connection::set_property( $p['id'], $p['name'] );
+				delete_transient( 'advercio_seo_ga4_properties' );
+				$this->back( 'integrations', __( 'GA4 property saved. Data appears after the first sync.', 'advercio-seo' ) );
+			}
+		}
+		$this->back( 'integrations', __( 'That property is not available to the connected Google account.', 'advercio-seo' ), 'error' );
+	}
+
+	/**
+	 * Run a time-boxed sync now.
+	 *
+	 * @param string                 $lock  Lock name.
+	 * @param class-string<SyncBase> $sync  Sync class.
+	 * @param string                 $label Label for the notice.
+	 * @return void
+	 */
+	private function sync_now( $lock, $sync, $label ) {
 		$result = array(
 			'days'  => 0,
 			'error' => '',
 		);
 		$ran    = Cron::with_lock(
-			'gsc',
-			function () use ( &$result ) {
+			$lock,
+			function () use ( &$result, $sync ) {
 				$deadline = microtime( true ) + 20;
 				do {
-					$pass            = GscSync::run( 3, (int) $this->settings->get( 'gsc_backfill_days', 90 ) );
+					$pass            = $sync::run( 3, (int) $this->settings->get( 'gsc_backfill_days', 90 ) );
 					$result['days'] += $pass['days'];
 					$result['error'] = $pass['error'];
-				} while ( $pass['days'] > 0 && '' === $pass['error'] && ! GscSync::state()['complete'] && microtime( true ) < $deadline );
+					$state           = $sync::state();
+				} while ( $pass['days'] > 0 && '' === $pass['error'] && ! $state['complete'] && microtime( true ) < $deadline );
 			},
 			300
 		);
@@ -762,30 +847,61 @@ class Admin extends AbstractModule {
 		if ( '' !== $result['error'] ) {
 			$this->back( $return, $result['error'], 'error' );
 		}
-		/* translators: %d days */
-		$msg = sprintf( __( 'Synced %d day(s) of Search Console data.', 'advercio-seo' ), $result['days'] );
-		if ( ! GscSync::state()['complete'] ) {
+		/* translators: 1: days 2: service name */
+		$msg   = sprintf( __( 'Synced %1$d day(s) of %2$s data.', 'advercio-seo' ), $result['days'], $label );
+		$state = $sync::state();
+		if ( ! $state['complete'] ) {
 			$msg .= ' ' . __( 'Older days continue to sync in the background every hour.', 'advercio-seo' );
 		}
 		$this->back( $return, $msg );
 	}
 
 	/**
-	 * Disconnect (optionally delete data and the client).
+	 * Sync Search Console now.
+	 *
+	 * @return void
+	 */
+	public function handle_gsc_sync() {
+		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_gsc_sync' );
+		$this->sync_now( 'gsc', GscSync::class, __( 'Search Console', 'advercio-seo' ) );
+	}
+
+	/**
+	 * Sync GA4 now.
+	 *
+	 * @return void
+	 */
+	public function handle_ga4_sync() {
+		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_ga4_sync' );
+		$this->sync_now( 'ga4', Ga4Sync::class, __( 'GA4', 'advercio-seo' ) );
+	}
+
+	/**
+	 * Disconnect Search Console (optionally delete its data).
 	 *
 	 * @return void
 	 */
 	public function handle_gsc_disconnect() {
 		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_gsc_disconnect' );
-		if ( ! empty( $_POST['forget_client'] ) ) {
-			GscConnection::forget_client();
-		} else {
-			GscConnection::disconnect();
-		}
+		GscConnection::disconnect();
 		if ( ! empty( $_POST['delete_data'] ) ) {
 			GscSync::delete_data();
 		}
 		$this->back( 'integrations', __( 'Search Console disconnected and access revoked at Google.', 'advercio-seo' ) );
+	}
+
+	/**
+	 * Disconnect GA4 (optionally delete its data).
+	 *
+	 * @return void
+	 */
+	public function handle_ga4_disconnect() {
+		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_ga4_disconnect' );
+		Ga4Connection::grant()->disconnect();
+		if ( ! empty( $_POST['delete_data'] ) ) {
+			Ga4Sync::delete_data();
+		}
+		$this->back( 'integrations', __( 'GA4 disconnected and access revoked at Google.', 'advercio-seo' ) );
 	}
 	// phpcs:enable
 }

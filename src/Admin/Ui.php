@@ -145,6 +145,16 @@ class Ui {
 	}
 
 	/**
+	 * Section heading between cards.
+	 *
+	 * @param string $title Title.
+	 * @return void
+	 */
+	public static function section_title( $title ) {
+		echo '<h2 class="advercio-section-title">' . esc_html( $title ) . '</h2>';
+	}
+
+	/**
 	 * Empty state.
 	 *
 	 * @param string $title Title.

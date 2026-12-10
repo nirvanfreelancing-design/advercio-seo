@@ -12,6 +12,13 @@ use Advercio\SEO\Core\Conflicts;
 use Advercio\SEO\Core\Cron;
 use Advercio\SEO\Core\Logger;
 use Advercio\SEO\Core\Settings;
+use Advercio\SEO\Ga4\Api as Ga4Api;
+use Advercio\SEO\Ga4\Connection as Ga4Connection;
+use Advercio\SEO\Ga4\Report as Ga4Report;
+use Advercio\SEO\Ga4\Reports as Ga4Reports;
+use Advercio\SEO\Ga4\Sync as Ga4Sync;
+use Advercio\SEO\Google\Client as GoogleClient;
+use Advercio\SEO\Google\Grant;
 use Advercio\SEO\Gsc\Api as GscApi;
 use Advercio\SEO\Gsc\Connection as GscConnection;
 use Advercio\SEO\Gsc\Metrics as GscMetrics;
@@ -1307,12 +1314,13 @@ class Pages {
 	public function integrations() {
 		Ui::header( __( 'Integrations', 'advercio-seo' ), __( 'All integrations are optional. Core SEO features work without any connected service.', 'advercio-seo' ) );
 		$rows = array(
-			array( 'Google Analytics 4', 'planned', __( 'Optional organic traffic and engagement metrics, kept separate from Search Console data — next part of Phase 6.', 'advercio-seo' ) ),
 			array( __( 'AI providers', 'advercio-seo' ), 'unavailable', __( 'Provider-independent, opt-in AI suggestions — Phase 5.', 'advercio-seo' ) ),
 			array( __( 'Keyword data providers', 'advercio-seo' ), 'unavailable', __( 'Licensed keyword metrics — Phase 5.', 'advercio-seo' ) ),
 		);
 		$theme = wp_get_theme();
+		$this->google_client_card();
 		$this->gsc_card();
+		$this->ga4_card();
 		Ui::card( __( 'Other services', 'advercio-seo' ) );
 		echo '<table class="widefat striped"><tbody>';
 		foreach ( $rows as $r ) {
@@ -1351,69 +1359,140 @@ class Pages {
 	}
 
 	/**
-	 * Search Console setup / connection card (Integrations screen).
+	 * Google OAuth client card (shared by Search Console and GA4).
 	 *
 	 * @return void
 	 */
-	private function gsc_card() {
-		$configured = GscConnection::is_configured();
-		$connected  = GscConnection::is_connected();
-		$badge      = $connected ? 'measured' : 'unavailable';
-		Ui::card( 'Google Search Console', $badge );
-
-		if ( GscConnection::needs_reauth() ) {
-			echo '<div class="notice notice-error inline"><p>' . esc_html( GscConnection::last_error() ? GscConnection::last_error() : __( 'Google no longer accepts the stored authorization. Please connect again.', 'advercio-seo' ) ) . '</p></div>';
+	private function google_client_card() {
+		$configured = GoogleClient::is_configured();
+		Ui::card( __( 'Google account (OAuth client)', 'advercio-seo' ) );
+		echo '<p>' . esc_html__( 'Search Console and GA4 connect through your own Google Cloud OAuth client. Advercio SEO asks Google for read-only access, stores the authorization encrypted on this site, and sends no data to Advercio.', 'advercio-seo' ) . '</p>';
+		echo '<details class="advercio-gsc-block"' . ( $configured ? '' : ' open' ) . '><summary>' . esc_html__( 'Setup steps', 'advercio-seo' ) . '</summary><ol class="advercio-list">';
+		echo '<li>' . esc_html__( 'In Google Cloud Console, create (or pick) a project. Enable the “Google Search Console API” and, for GA4, the “Google Analytics Admin API” and “Google Analytics Data API”.', 'advercio-seo' ) . '</li>';
+		echo '<li>' . esc_html__( 'Configure the OAuth consent screen. While the app is in “Testing”, add your Google account as a test user.', 'advercio-seo' ) . '</li>';
+		echo '<li>' . esc_html__( 'Create an OAuth client ID of type “Web application” with this authorized redirect URI:', 'advercio-seo' ) . '<br /><input type="text" readonly class="large-text code" onfocus="this.select()" value="' . esc_attr( GoogleClient::redirect_uri() ) . '" /></li>';
+		echo '<li>' . esc_html__( 'Enter the client ID and secret below (or define ADVERCIO_SEO_GOOGLE_CLIENT_ID and ADVERCIO_SEO_GOOGLE_CLIENT_SECRET in wp-config.php). Never share the secret in chats or tickets.', 'advercio-seo' ) . '</li>';
+		echo '</ol></details>';
+		if ( GoogleClient::uses_constants() ) {
+			echo '<p><span class="advercio-badge">' . esc_html__( 'Client defined in wp-config.php', 'advercio-seo' ) . '</span> <code>' . esc_html( GoogleClient::id() ) . '</code></p>';
+		} else {
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="advercio-form advercio-gsc-block" autocomplete="off"><input type="hidden" name="action" value="advercio_seo_google_save_client" />';
+			wp_nonce_field( 'advercio_seo_google_save_client' );
+			echo '<div class="advercio-field"><label for="advercio-google-id">' . esc_html__( 'OAuth client ID', 'advercio-seo' ) . '</label><input id="advercio-google-id" type="text" class="large-text code" name="client_id" value="' . esc_attr( GoogleClient::id() ) . '" placeholder="1234567890-abc.apps.googleusercontent.com" /></div>';
+			echo '<div class="advercio-field"><label for="advercio-google-secret">' . esc_html__( 'OAuth client secret', 'advercio-seo' ) . '</label><input id="advercio-google-secret" type="password" class="large-text code" name="client_secret" value="" autocomplete="new-password" placeholder="' . esc_attr( $configured ? __( 'Saved (encrypted). Leave empty to keep it.', 'advercio-seo' ) : '' ) . '" /></div>';
+			submit_button( __( 'Save OAuth client', 'advercio-seo' ), 'secondary', 'submit', false );
+			echo '</form>';
 		}
-
-		if ( ! $connected ) {
-			echo '<p>' . esc_html__( 'Connect your own Google Cloud OAuth client. Advercio SEO asks Google for read-only Search Console access and stores the authorization encrypted on this site. No data passes through Advercio servers.', 'advercio-seo' ) . '</p>';
-			echo '<ol class="advercio-list">';
-			echo '<li>' . esc_html__( 'In Google Cloud Console, create (or pick) a project and enable the “Google Search Console API”.', 'advercio-seo' ) . '</li>';
-			echo '<li>' . esc_html__( 'Configure the OAuth consent screen. While the app is in “Testing”, add your Google account as a test user.', 'advercio-seo' ) . '</li>';
-			echo '<li>' . esc_html__( 'Create an OAuth client ID of type “Web application” with this authorized redirect URI:', 'advercio-seo' ) . '<br /><input type="text" readonly class="large-text code" onfocus="this.select()" value="' . esc_attr( GscConnection::redirect_uri() ) . '" /></li>';
-			echo '<li>' . esc_html__( 'Paste the client ID and secret below (or define ADVERCIO_SEO_GSC_CLIENT_ID and ADVERCIO_SEO_GSC_CLIENT_SECRET in wp-config.php), then connect.', 'advercio-seo' ) . '</li>';
-			echo '</ol>';
-			if ( GscConnection::uses_constants() ) {
-				echo '<p><span class="advercio-badge">' . esc_html__( 'Client defined in wp-config.php', 'advercio-seo' ) . '</span></p>';
-			} else {
-				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="advercio-form" autocomplete="off"><input type="hidden" name="action" value="advercio_seo_gsc_save_client" />';
-				wp_nonce_field( 'advercio_seo_gsc_save_client' );
-				echo '<div class="advercio-field"><label for="advercio-gsc-id">' . esc_html__( 'OAuth client ID', 'advercio-seo' ) . '</label><input id="advercio-gsc-id" type="text" class="large-text code" name="client_id" value="' . esc_attr( GscConnection::client_id() ) . '" placeholder="1234567890-abc.apps.googleusercontent.com" /></div>';
-				echo '<div class="advercio-field"><label for="advercio-gsc-secret">' . esc_html__( 'OAuth client secret', 'advercio-seo' ) . '</label><input id="advercio-gsc-secret" type="password" class="regular-text code" name="client_secret" value="" autocomplete="new-password" placeholder="' . esc_attr( $configured ? __( 'Saved (encrypted). Leave empty to keep it.', 'advercio-seo' ) : '' ) . '" /></div>';
-				submit_button( __( 'Save OAuth client', 'advercio-seo' ), 'secondary', 'submit', false );
-				echo '</form>';
+		if ( $configured ) {
+			Ui::settings_form( 'integrations', array( 'gsc_backfill_days' ) );
+			Ui::field(
+				$this->settings,
+				'gsc_backfill_days',
+				__( 'History to sync', 'advercio-seo' ),
+				__( 'Applies to Search Console and GA4. Older days are fetched in the background, a few per hour, to stay well inside Google’s API quotas. Search Console keeps about 16 months.', 'advercio-seo' ),
+				array(
+					'28'  => __( '28 days', 'advercio-seo' ),
+					'90'  => __( '3 months', 'advercio-seo' ),
+					'180' => __( '6 months', 'advercio-seo' ),
+					'480' => __( '16 months', 'advercio-seo' ),
+				)
+			);
+			Ui::settings_form_end();
+			if ( ! GoogleClient::uses_constants() ) {
+				echo '<div class="advercio-gsc-actions">';
+				$this->post_button( 'google_forget_client', __( 'Remove OAuth client', 'advercio-seo' ), array(), 'button-link advercio-danger' );
+				echo '<span class="description">' . esc_html__( 'Disconnects Search Console and GA4 and revokes their access.', 'advercio-seo' ) . '</span></div>';
 			}
-			if ( $configured ) {
-				echo '<p>';
-				$this->post_button( 'gsc_connect', __( 'Connect Google Search Console', 'advercio-seo' ), array(), 'button button-primary' );
-				echo '</p>';
-				echo '<p>';
-				$this->post_button( 'gsc_disconnect', __( 'Remove OAuth client', 'advercio-seo' ), array( 'forget_client' => '1' ), 'button-link advercio-danger' );
-				echo '</p>';
-			}
-			Ui::card_end();
-			return;
 		}
+		Ui::card_end();
+	}
 
-		$data  = GscConnection::data();
-		$user  = isset( $data['connected_by'] ) ? get_userdata( (int) $data['connected_by'] ) : false;
-		$state = GscSync::state();
-		echo '<table class="widefat striped"><tbody>';
+	/**
+	 * Status rows shared by the service cards.
+	 *
+	 * @param Grant                                        $grant    Grant.
+	 * @param string                                       $property Property label ('' = none).
+	 * @param array{first:string, latest:string, days:int} $coverage Coverage.
+	 * @param array{complete:bool, last_success:int}       $state    Sync state.
+	 * @return void
+	 */
+	private function grant_status( Grant $grant, $property, array $coverage, array $state ) {
+		$data = $grant->data();
+		$user = isset( $data['connected_by'] ) ? get_userdata( (int) $data['connected_by'] ) : false;
 		if ( $user && ! empty( $data['connected_at'] ) ) {
 			/* translators: 1: user 2: date */
 			$status = sprintf( __( 'Connected by %1$s on %2$s (read-only access).', 'advercio-seo' ), $user->display_name, wp_date( 'Y-m-d H:i', (int) $data['connected_at'] ) );
 		} else {
 			$status = __( 'Connected (read-only access).', 'advercio-seo' );
 		}
+		echo '<table class="widefat striped"><tbody>';
 		echo '<tr><th>' . esc_html__( 'Status', 'advercio-seo' ) . '</th><td>' . esc_html( $status ) . '</td></tr>';
-		echo '<tr><th>' . esc_html__( 'Property', 'advercio-seo' ) . '</th><td>' . esc_html( '' !== GscConnection::property() ? GscConnection::property() : __( 'Not selected', 'advercio-seo' ) ) . '</td></tr>';
-		$coverage = GscReports::coverage();
-		echo '<tr><th>' . esc_html__( 'Synced data', 'advercio-seo' ) . '</th><td>' . esc_html( $coverage['days'] ? sprintf( /* translators: 1: days 2: first 3: last */ __( '%1$d day(s), %2$s to %3$s', 'advercio-seo' ), $coverage['days'], $coverage['first'], $coverage['latest'] ) : __( 'None yet', 'advercio-seo' ) ) . ( $state['complete'] ? '' : ' · ' . esc_html__( 'history still syncing hourly', 'advercio-seo' ) ) . '</td></tr>';
+		echo '<tr><th>' . esc_html__( 'Property', 'advercio-seo' ) . '</th><td>' . esc_html( '' !== $property ? $property : __( 'Not selected', 'advercio-seo' ) ) . '</td></tr>';
+		echo '<tr><th>' . esc_html__( 'Synced data', 'advercio-seo' ) . '</th><td>' . esc_html( $coverage['days'] ? sprintf( /* translators: 1: days 2: first 3: last */ __( '%1$d day(s), %2$s to %3$s', 'advercio-seo' ), $coverage['days'], $coverage['first'], $coverage['latest'] ) : __( 'None yet', 'advercio-seo' ) ) . ( $state['complete'] || '' === $property ? '' : ' · ' . esc_html__( 'history still syncing hourly', 'advercio-seo' ) ) . '</td></tr>';
 		echo '<tr><th>' . esc_html__( 'Last sync', 'advercio-seo' ) . '</th><td>' . esc_html( $state['last_success'] ? wp_date( 'Y-m-d H:i', $state['last_success'] ) : __( 'Never', 'advercio-seo' ) ) . '</td></tr>';
-		if ( '' !== GscConnection::last_error() ) {
-			echo '<tr><th>' . esc_html__( 'Last error', 'advercio-seo' ) . '</th><td class="is-warning">' . esc_html( GscConnection::last_error() ) . '</td></tr>';
+		if ( '' !== $grant->last_error() ) {
+			echo '<tr><th>' . esc_html__( 'Last error', 'advercio-seo' ) . '</th><td class="is-warning">' . esc_html( $grant->last_error() ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
+	}
+
+	/**
+	 * Card header part shared by services: reauth notice and the connect button.
+	 *
+	 * @param Grant  $grant  Grant.
+	 * @param string $prefix Action prefix (gsc|ga4).
+	 * @param string $intro  Text shown before connecting.
+	 * @param string $button Connect button label.
+	 * @return bool Whether the service is connected (the caller continues).
+	 */
+	private function grant_intro( Grant $grant, $prefix, $intro, $button ) {
+		if ( $grant->needs_reauth() ) {
+			echo '<div class="notice notice-error inline"><p>' . esc_html( $grant->last_error() ? $grant->last_error() : __( 'Google no longer accepts the stored authorization. Please connect again.', 'advercio-seo' ) ) . '</p></div>';
+		}
+		if ( $grant->is_connected() ) {
+			return true;
+		}
+		echo '<p>' . esc_html( $intro ) . '</p>';
+		if ( GoogleClient::is_configured() ) {
+			echo '<p>';
+			$this->post_button( $prefix . '_connect', $button, array(), 'button button-primary' );
+			echo '</p>';
+		} else {
+			echo '<p class="description">' . esc_html__( 'Save the Google OAuth client above first.', 'advercio-seo' ) . '</p>';
+		}
+		return false;
+	}
+
+	/**
+	 * Sync / disconnect buttons shared by services.
+	 *
+	 * @param string $prefix   Action prefix.
+	 * @param bool   $can_sync Show Sync now.
+	 * @return void
+	 */
+	private function grant_actions( $prefix, $can_sync ) {
+		echo '<div class="advercio-gsc-actions">';
+		if ( $can_sync ) {
+			$this->post_button( $prefix . '_sync', __( 'Sync now', 'advercio-seo' ), array(), 'button button-primary' );
+		}
+		$extra = '<label><input type="checkbox" name="delete_data" value="1" /> ' . esc_html__( 'Also delete synced data', 'advercio-seo' ) . '</label> ';
+		$this->post_button( $prefix . '_disconnect', __( 'Disconnect', 'advercio-seo' ), array(), 'button advercio-danger', $extra );
+		echo '</div>';
+	}
+
+	/**
+	 * Search Console card (Integrations screen).
+	 *
+	 * @return void
+	 */
+	private function gsc_card() {
+		$grant = GscConnection::grant();
+		Ui::card( 'Google Search Console', $grant->is_connected() ? 'measured' : 'unavailable' );
+		if ( ! $this->grant_intro( $grant, 'gsc', __( 'Clicks, impressions, CTR and average position from Google Search, per page and query.', 'advercio-seo' ), __( 'Connect Google Search Console', 'advercio-seo' ) ) ) {
+			Ui::card_end();
+			return;
+		}
+		$this->grant_status( $grant, GscConnection::property(), GscReports::coverage(), GscSync::state() );
 
 		$sites = get_transient( 'advercio_seo_gsc_sites' );
 		if ( ! is_array( $sites ) ) {
@@ -1438,30 +1517,49 @@ class Pages {
 			submit_button( __( 'Save property', 'advercio-seo' ), 'secondary', 'submit', false );
 			echo '</form>';
 		}
+		$this->grant_actions( 'gsc', '' !== GscConnection::property() );
+		Ui::card_end();
+	}
 
-		Ui::settings_form( 'integrations', array( 'gsc_backfill_days' ) );
-		Ui::field(
-			$this->settings,
-			'gsc_backfill_days',
-			__( 'History to sync', 'advercio-seo' ),
-			__( 'Older days are fetched in the background, a few per hour, to stay well inside Google’s API quota. Search Console keeps about 16 months.', 'advercio-seo' ),
-			array(
-				'28'  => __( '28 days', 'advercio-seo' ),
-				'90'  => __( '3 months', 'advercio-seo' ),
-				'180' => __( '6 months', 'advercio-seo' ),
-				'480' => __( '16 months', 'advercio-seo' ),
-			)
-		);
-		Ui::settings_form_end();
-
-		echo '<div class="advercio-gsc-actions">';
-		if ( '' !== GscConnection::property() ) {
-			$this->post_button( 'gsc_sync', __( 'Sync now', 'advercio-seo' ), array(), 'button button-primary' );
-			echo ' ';
+	/**
+	 * GA4 card (Integrations screen).
+	 *
+	 * @return void
+	 */
+	private function ga4_card() {
+		$grant = Ga4Connection::grant();
+		Ui::card( 'Google Analytics 4', $grant->is_connected() ? 'measured' : 'unavailable' );
+		if ( ! $this->grant_intro( $grant, 'ga4', __( 'Optional: sessions, engagement and key events from GA4’s “Organic Search” channel, per landing page. Shown separately from Search Console figures.', 'advercio-seo' ), __( 'Connect Google Analytics 4', 'advercio-seo' ) ) ) {
+			Ui::card_end();
+			return;
 		}
-		$extra = '<label><input type="checkbox" name="delete_data" value="1" /> ' . esc_html__( 'Also delete synced data', 'advercio-seo' ) . '</label> ';
-		$this->post_button( 'gsc_disconnect', __( 'Disconnect', 'advercio-seo' ), array(), 'button advercio-danger', $extra );
-		echo '</div>';
+		$label = '' !== Ga4Connection::property() ? Ga4Connection::property_name() . ' (' . Ga4Connection::property() . ')' : '';
+		$this->grant_status( $grant, $label, Ga4Reports::coverage(), Ga4Sync::state() );
+
+		$props = get_transient( 'advercio_seo_ga4_properties' );
+		if ( ! is_array( $props ) ) {
+			$props = Ga4Api::properties();
+			if ( ! is_wp_error( $props ) ) {
+				set_transient( 'advercio_seo_ga4_properties', $props, 10 * MINUTE_IN_SECONDS );
+			}
+		}
+		if ( is_wp_error( $props ) ) {
+			echo '<p class="is-warning">' . esc_html( $props->get_error_message() ) . '</p>';
+		} else {
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="advercio-form advercio-gsc-block"><input type="hidden" name="action" value="advercio_seo_ga4_property" />';
+			wp_nonce_field( 'advercio_seo_ga4_property' );
+			echo '<div class="advercio-field"><label for="advercio-ga4-property">' . esc_html__( 'GA4 property', 'advercio-seo' ) . '</label><select id="advercio-ga4-property" name="property">';
+			if ( ! $props ) {
+				echo '<option value="">' . esc_html__( 'This Google account has no GA4 properties', 'advercio-seo' ) . '</option>';
+			}
+			foreach ( $props as $prop ) {
+				echo '<option value="' . esc_attr( $prop['id'] ) . '" ' . selected( Ga4Connection::property(), $prop['id'], false ) . '>' . esc_html( ( '' !== $prop['account'] ? $prop['account'] . ' › ' : '' ) . $prop['name'] . ' (' . $prop['id'] . ')' ) . '</option>';
+			}
+			echo '</select></div>';
+			submit_button( __( 'Save property', 'advercio-seo' ), 'secondary', 'submit', false );
+			echo '</form>';
+		}
+		$this->grant_actions( 'ga4', '' !== Ga4Connection::property() );
 		Ui::card_end();
 	}
 
@@ -1534,7 +1632,7 @@ class Pages {
 		$path    = (string) wp_parse_url( $url, PHP_URL_PATH );
 		$post_id = url_to_postid( $url );
 		$edit    = $post_id ? get_edit_post_link( $post_id ) : '';
-		$label   = '' !== $path ? $path : $url;
+		$label   = '' !== $path ? rawurldecode( $path ) : $url; // Readable Hindi/Unicode paths.
 		$out     = '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $label ) . '</a>';
 		if ( $edit ) {
 			$out .= ' <a class="advercio-muted" href="' . esc_url( $edit ) . '">' . esc_html__( 'Edit', 'advercio-seo' ) . '</a>';
@@ -1548,11 +1646,13 @@ class Pages {
 	 * @return void
 	 */
 	public function performance() {
-		Ui::header( __( 'Search Performance', 'advercio-seo' ), __( 'Clicks, impressions, CTR and position from Google Search Console for this site.', 'advercio-seo' ) );
+		Ui::header( __( 'Search Performance', 'advercio-seo' ), __( 'Search Console and GA4 organic-search figures for this site, each labelled with its source.', 'advercio-seo' ) );
 		$integrations = Ui::url( 'integrations' );
-		if ( ! GscConnection::is_connected() || '' === GscConnection::property() ) {
+		$gsc_ready    = GscConnection::is_connected() && '' !== GscConnection::property();
+		$ga4_ready    = Ga4Connection::is_ready();
+		if ( ! $gsc_ready && ! $ga4_ready ) {
 			Ui::card( __( 'Search Console is not connected', 'advercio-seo' ), 'unavailable' );
-			echo '<p>' . esc_html__( 'Connect Google Search Console and choose a property to see real search data here. Nothing is shown until then.', 'advercio-seo' ) . '</p>';
+			echo '<p>' . esc_html__( 'Connect Google Search Console (and optionally GA4) and choose a property to see real search data here. Nothing is shown until then.', 'advercio-seo' ) . '</p>';
 			if ( current_user_can( Capabilities::MANAGE_INTEGRATIONS ) ) {
 				echo '<p><a class="button button-primary" href="' . esc_url( $integrations ) . '">' . esc_html__( 'Set up Search Console', 'advercio-seo' ) . '</a></p>';
 			}
@@ -1560,31 +1660,10 @@ class Pages {
 			Ui::footer();
 			return;
 		}
-		$coverage = GscReports::coverage();
-		if ( ! $coverage['days'] ) {
-			Ui::card( __( 'No data synced yet', 'advercio-seo' ), 'measured' );
-			echo '<p>' . esc_html__( 'The first sync runs within the hour. Search Console data is usually available with a delay of two to three days.', 'advercio-seo' ) . '</p>';
-			if ( '' !== GscConnection::last_error() ) {
-				echo '<p class="is-warning">' . esc_html( GscConnection::last_error() ) . '</p>';
-			}
-			if ( current_user_can( Capabilities::MANAGE_INTEGRATIONS ) ) {
-				$this->post_button( 'gsc_sync', __( 'Sync now', 'advercio-seo' ), array( 'return' => 'performance' ), 'button button-primary' );
-			}
-			Ui::card_end();
-			Ui::footer();
-			return;
-		}
-
 		$days = isset( $_GET['days'] ) ? absint( $_GET['days'] ) : 28; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( ! in_array( $days, array( 7, 28, 90, 180, 480 ), true ) ) {
 			$days = 28;
 		}
-		$r     = GscMetrics::ranges( $coverage['latest'], $days );
-		$cur   = GscReports::totals( $r['start'], $r['end'] );
-		$prev  = GscReports::totals( $r['prev_start'], $r['prev_end'] );
-		$has_prev = $prev['impressions'] > 0;
-		$state = GscSync::state();
-
 		echo '<div class="advercio-toolbar">';
 		foreach ( array(
 			7   => __( '7 days', 'advercio-seo' ),
@@ -1596,9 +1675,54 @@ class Pages {
 			echo '<a class="button ' . ( $d === $days ? 'active' : '' ) . '" href="' . esc_url( Ui::url( 'performance', array( 'days' => $d ) ) ) . '">' . esc_html( $label ) . '</a> ';
 		}
 		if ( current_user_can( Capabilities::MANAGE_INTEGRATIONS ) ) {
-			$this->post_button( 'gsc_sync', __( 'Sync now', 'advercio-seo' ), array( 'return' => 'performance' ) );
+			if ( $gsc_ready ) {
+				$this->post_button( 'gsc_sync', $ga4_ready ? __( 'Sync Search Console', 'advercio-seo' ) : __( 'Sync now', 'advercio-seo' ), array( 'return' => 'performance' ) );
+			}
+			if ( $ga4_ready ) {
+				$this->post_button( 'ga4_sync', $gsc_ready ? __( 'Sync GA4', 'advercio-seo' ) : __( 'Sync now', 'advercio-seo' ), array( 'return' => 'performance' ) );
+			}
 		}
 		echo '</div>';
+		if ( $gsc_ready ) {
+			$this->gsc_performance( $days );
+		} else {
+			Ui::card( __( 'Search Console is not connected', 'advercio-seo' ), 'unavailable' );
+			echo '<p>' . esc_html__( 'Clicks, impressions, CTR and position per page and query need a Search Console connection.', 'advercio-seo' ) . ' <a href="' . esc_url( $integrations ) . '">' . esc_html__( 'Integrations', 'advercio-seo' ) . '</a></p>';
+			Ui::card_end();
+		}
+		if ( $ga4_ready ) {
+			$this->ga4_performance( $days );
+		} elseif ( current_user_can( Capabilities::MANAGE_INTEGRATIONS ) ) {
+			echo '<p class="description">' . esc_html__( 'Optional: connect GA4 on the Integrations screen to add organic sessions, engagement and key events per landing page.', 'advercio-seo' ) . ' <a href="' . esc_url( $integrations ) . '">' . esc_html__( 'Integrations', 'advercio-seo' ) . '</a></p>';
+		}
+		Ui::footer();
+	}
+
+	/**
+	 * Search Console part of the Search Performance screen.
+	 *
+	 * @param int $days Period length.
+	 * @return void
+	 */
+	private function gsc_performance( $days ) {
+		Ui::section_title( __( 'Google Search Console', 'advercio-seo' ) );
+		$coverage = GscReports::coverage();
+		if ( ! $coverage['days'] ) {
+			Ui::card( __( 'No data synced yet', 'advercio-seo' ), 'measured' );
+			echo '<p>' . esc_html__( 'The first sync runs within the hour. Search Console data is usually available with a delay of two to three days.', 'advercio-seo' ) . '</p>';
+			if ( '' !== GscConnection::last_error() ) {
+				echo '<p class="is-warning">' . esc_html( GscConnection::last_error() ) . '</p>';
+			}
+			Ui::card_end();
+			return;
+		}
+
+		$r     = GscMetrics::ranges( $coverage['latest'], $days );
+		$cur   = GscReports::totals( $r['start'], $r['end'] );
+		$prev  = GscReports::totals( $r['prev_start'], $r['prev_end'] );
+		$has_prev = $prev['impressions'] > 0;
+		$state = GscSync::state();
+
 		/* translators: 1: property 2: start 3: end 4: last sync */
 		$source = sprintf( __( 'Google Search Console · %1$s · %2$s to %3$s (latest available day) · synced %4$s', 'advercio-seo' ), GscConnection::property(), $r['start'], $r['end'], $state['last_success'] ? wp_date( 'Y-m-d H:i', $state['last_success'] ) : '—' );
 		echo '<p class="advercio-source">';
@@ -1684,6 +1808,87 @@ class Pages {
 			Ui::card_end();
 		}
 		Ui::footer();
+	}
+
+	/**
+	 * GA4 part of the Search Performance screen (organic-search channel only).
+	 *
+	 * @param int $days Period length.
+	 * @return void
+	 */
+	private function ga4_performance( $days ) {
+		Ui::section_title( __( 'Google Analytics 4 · Organic Search', 'advercio-seo' ) );
+		$coverage = Ga4Reports::coverage();
+		if ( ! $coverage['days'] ) {
+			Ui::card( __( 'No GA4 data synced yet', 'advercio-seo' ), 'measured' );
+			echo '<p>' . esc_html__( 'The first GA4 sync runs within the hour.', 'advercio-seo' ) . '</p>';
+			if ( '' !== Ga4Connection::grant()->last_error() ) {
+				echo '<p class="is-warning">' . esc_html( Ga4Connection::grant()->last_error() ) . '</p>';
+			}
+			Ui::card_end();
+			return;
+		}
+		$r        = GscMetrics::ranges( $coverage['latest'], $days );
+		$cur      = Ga4Reports::totals( $r['start'], $r['end'] );
+		$prev     = Ga4Reports::totals( $r['prev_start'], $r['prev_end'] );
+		$has_prev = $prev['sessions'] > 0;
+		$state    = Ga4Sync::state();
+		/* translators: 1: property 2: start 3: end 4: last sync */
+		$source = sprintf( __( 'Google Analytics 4 · %1$s · channel “Organic Search” (all search engines) · %2$s to %3$s · synced %4$s', 'advercio-seo' ), Ga4Connection::property_name(), $r['start'], $r['end'], $state['last_success'] ? wp_date( 'Y-m-d H:i', $state['last_success'] ) : '—' );
+		echo '<p class="advercio-source">';
+		Ui::badge( 'measured' );
+		echo ' ' . esc_html( $source ) . '</p>';
+		if ( $coverage['first'] > $r['start'] ) {
+			/* translators: %s date */
+			echo '<p class="is-warning">' . esc_html( sprintf( __( 'Synced GA4 data starts on %s, so this period is incomplete.', 'advercio-seo' ), $coverage['first'] ) ) . '</p>';
+		}
+		/* translators: %d days */
+		$vs    = $has_prev ? sprintf( __( 'vs previous %d days', 'advercio-seo' ), $days ) : __( 'no earlier data to compare', 'advercio-seo' );
+		$tiles = array(
+			array( __( 'Organic sessions', 'advercio-seo' ), number_format_i18n( $cur['sessions'] ), GscMetrics::change( $cur['sessions'], $prev['sessions'] ) ),
+			array( __( 'Engagement rate', 'advercio-seo' ), number_format_i18n( 100 * $cur['engagement_rate'], 1 ) . '%', $has_prev ? GscMetrics::change( $cur['engagement_rate'], $prev['engagement_rate'] ) : null ),
+			array( __( 'Average engagement time per session', 'advercio-seo' ), Ga4Report::duration( $cur['avg_engagement'] ), $has_prev ? GscMetrics::change( $cur['avg_engagement'], $prev['avg_engagement'] ) : null ),
+			array( __( 'Key events', 'advercio-seo' ), number_format_i18n( $cur['key_events'] ), GscMetrics::change( $cur['key_events'], $prev['key_events'] ) ),
+		);
+		echo '<div class="advercio-grid advercio-grid--stats">';
+		foreach ( $tiles as $tile ) {
+			echo '<div class="advercio-stat"><span class="advercio-stat__value">' . esc_html( $tile[1] ) . '</span><span class="advercio-stat__label">' . esc_html( $tile[0] ) . '</span><span class="advercio-stat__label">' . $this->change_html( $tile[2] ) . ' ' . esc_html( $vs ) . '</span></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- change_html escapes.
+		}
+		echo '</div>';
+
+		$daily = Ga4Reports::daily( $r['start'], $r['end'] );
+		Ui::card( __( 'Organic sessions per day', 'advercio-seo' ), 'measured' );
+		if ( count( $daily ) < 2 ) {
+			Ui::empty_state( __( 'Not enough days to draw a trend', 'advercio-seo' ), __( 'Choose a longer period or wait for more data to sync.', 'advercio-seo' ) );
+		} else {
+			echo '<div class="advercio-charts advercio-charts--single">';
+			Charts::daily_line( __( 'Organic sessions per day', 'advercio-seo' ), 'sessions', $daily );
+			echo '</div>';
+			echo '<details><summary>' . esc_html__( 'Show as table', 'advercio-seo' ) . '</summary><table class="widefat striped"><thead><tr><th>' . esc_html__( 'Date', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Sessions', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Engaged sessions', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Key events', 'advercio-seo' ) . '</th></tr></thead><tbody>';
+			foreach ( array_reverse( $daily ) as $d ) {
+				echo '<tr><td>' . esc_html( $d['date'] ) . '</td><td>' . esc_html( number_format_i18n( $d['sessions'] ) ) . '</td><td>' . esc_html( number_format_i18n( $d['engaged_sessions'] ) ) . '</td><td>' . esc_html( number_format_i18n( $d['key_events'] ) ) . '</td></tr>';
+			}
+			echo '</tbody></table></details>';
+		}
+		Ui::card_end();
+
+		$pages = Ga4Reports::pages( $r['start'], $r['end'], 25 );
+		$prev_map = $has_prev ? Ga4Reports::sessions_map( $r['prev_start'], $r['prev_end'] ) : array();
+		Ui::card( __( 'Top organic landing pages', 'advercio-seo' ), 'measured' );
+		if ( ! $pages ) {
+			Ui::empty_state( __( 'No rows for this period', 'advercio-seo' ), __( 'GA4 reported no organic-search landing pages for the selected dates.', 'advercio-seo' ) );
+		} else {
+			echo '<table class="widefat striped advercio-table"><thead><tr><th>' . esc_html__( 'Landing page', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Sessions', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Engagement rate', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Avg. engagement time', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Key events', 'advercio-seo' ) . '</th><th>' . esc_html__( 'Sessions change', 'advercio-seo' ) . '</th></tr></thead><tbody>';
+			foreach ( $pages as $p ) {
+				$path   = $p['label'];
+				$link   = ( '' !== $path && '/' === $path[0] ) ? $this->page_link( home_url( $path ) ) : esc_html( '' !== $path ? $path : __( '(not set)', 'advercio-seo' ) );
+				$change = $prev_map ? GscMetrics::change( $p['sessions'], isset( $prev_map[ $p['key'] ] ) ? $prev_map[ $p['key'] ] : 0 ) : null;
+				echo '<tr><td>' . $link . '</td><td>' . esc_html( number_format_i18n( $p['sessions'] ) ) . '</td><td>' . esc_html( number_format_i18n( 100 * $p['engagement_rate'], 1 ) ) . '%</td><td>' . esc_html( Ga4Report::duration( $p['avg_engagement'] ) ) . '</td><td>' . esc_html( number_format_i18n( $p['key_events'] ) ) . '</td><td>' . $this->change_html( $change ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above / by helpers.
+			}
+			echo '</tbody></table>';
+			echo '<p class="description">' . esc_html__( 'GA4 counts sessions from every search engine and depends on visitors accepting analytics, so these numbers differ from Search Console clicks.', 'advercio-seo' ) . '</p>';
+		}
+		Ui::card_end();
 	}
 
 	/**

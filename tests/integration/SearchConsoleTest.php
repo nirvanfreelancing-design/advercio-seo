@@ -2,6 +2,7 @@
 namespace Advercio\SEO\Tests\Integration;
 
 use Advercio\SEO\Core\Installer;
+use Advercio\SEO\Google\Client;
 use Advercio\SEO\Gsc\Api;
 use Advercio\SEO\Gsc\Connection;
 use Advercio\SEO\Gsc\Reports;
@@ -39,6 +40,7 @@ class SearchConsoleTest extends IntegrationTestCase {
 		remove_filter( 'pre_http_request', array( $this, 'google' ), 10 );
 		Sync::delete_data();
 		delete_option( Connection::OPTION );
+		delete_option( Client::OPTION );
 		delete_transient( Connection::ACCESS_CACHE );
 		delete_transient( Sync::BACKOFF );
 		wp_delete_user( $this->admin );
@@ -99,7 +101,7 @@ class SearchConsoleTest extends IntegrationTestCase {
 	}
 
 	private function connect() {
-		$this->assertTrue( Connection::save_client( '123-abc.apps.googleusercontent.com', 'client-secret-value' ) );
+		$this->assertTrue( Client::save( '123-abc.apps.googleusercontent.com', 'client-secret-value' ) );
 		$url = Connection::begin();
 		parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $q );
 		$this->assertTrue( Connection::complete( $q['state'], 'good-code' ) );
@@ -107,25 +109,25 @@ class SearchConsoleTest extends IntegrationTestCase {
 	}
 
 	public function test_client_validation_and_encrypted_storage() {
-		$this->assertInstanceOf( \WP_Error::class, Connection::save_client( 'not-a-client-id', 'x' ) );
-		$this->assertInstanceOf( \WP_Error::class, Connection::save_client( '123-abc.apps.googleusercontent.com', '' ), 'Secret required the first time.' );
+		$this->assertInstanceOf( \WP_Error::class, Client::save( 'not-a-client-id', 'x' ) );
+		$this->assertInstanceOf( \WP_Error::class, Client::save( '123-abc.apps.googleusercontent.com', '' ), 'Secret required the first time.' );
 		$this->connect();
-		$raw = serialize( get_option( Connection::OPTION ) ) . serialize( get_transient( Connection::ACCESS_CACHE ) );
+		$raw = serialize( get_option( Connection::OPTION ) ) . serialize( get_option( Client::OPTION ) ) . serialize( get_transient( Connection::ACCESS_CACHE ) );
 		$this->assertStringNotContainsString( 'client-secret-value', $raw, 'Client secret encrypted.' );
 		$this->assertStringNotContainsString( 'RT-SECRET', $raw, 'Refresh token encrypted.' );
 		$this->assertStringNotContainsString( 'AT-1', $raw, 'Access token encrypted.' );
 		$this->assertTrue( Connection::is_connected() );
 		// Empty secret keeps the stored one.
-		$this->assertTrue( Connection::save_client( '123-abc.apps.googleusercontent.com', '' ) );
-		$this->assertTrue( Connection::is_configured() );
+		$this->assertTrue( Client::save( '123-abc.apps.googleusercontent.com', '' ) );
+		$this->assertTrue( Client::is_configured() );
 	}
 
 	public function test_authorization_request_and_state_rules() {
-		Connection::save_client( '123-abc.apps.googleusercontent.com', 'client-secret-value' );
+		Client::save( '123-abc.apps.googleusercontent.com', 'client-secret-value' );
 		$url = Connection::begin();
 		parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $q );
-		$this->assertSame( Connection::redirect_uri(), $q['redirect_uri'] );
-		$this->assertStringContainsString( 'admin-post.php?action=advercio_seo_gsc_callback', $q['redirect_uri'] );
+		$this->assertSame( Client::redirect_uri(), $q['redirect_uri'] );
+		$this->assertStringContainsString( 'admin-post.php?action=advercio_seo_google_callback', $q['redirect_uri'] );
 
 		// State bound to the user who started it.
 		$other = $this->user( 'administrator' );
@@ -140,7 +142,7 @@ class SearchConsoleTest extends IntegrationTestCase {
 		parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $q );
 		$this->assertTrue( Connection::complete( $q['state'], 'good-code' ) );
 		$token_call = end( $this->calls );
-		$this->assertSame( \Advercio\SEO\Gsc\OAuth::challenge( $token_call[2]['code_verifier'] ), $q['code_challenge'] );
+		$this->assertSame( \Advercio\SEO\Google\OAuth::challenge( $token_call[2]['code_verifier'] ), $q['code_challenge'] );
 		$this->assertSame( 'client-secret-value', $token_call[2]['client_secret'] );
 	}
 
@@ -227,7 +229,7 @@ class SearchConsoleTest extends IntegrationTestCase {
 		$this->assertSame( 'RT-SECRET', $revoke[2]['token'] );
 		$data = Connection::data();
 		$this->assertArrayNotHasKey( 'refresh_token', $data );
-		$this->assertTrue( Connection::is_configured(), 'Client kept unless removed.' );
+		$this->assertTrue( Client::is_configured(), 'Client kept unless removed.' );
 	}
 
 	public function test_tables_exist_for_db_v3() {
@@ -235,6 +237,6 @@ class SearchConsoleTest extends IntegrationTestCase {
 		foreach ( array( 'gsc_totals', 'gsc_pages', 'gsc_queries', 'gsc_dims' ) as $t ) {
 			$this->assertSame( Installer::table( $t ), $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', Installer::table( $t ) ) ) );
 		}
-		$this->assertSame( '3', get_option( Installer::DB_OPTION ) );
+		$this->assertSame( ADVERCIO_SEO_DB_VERSION, get_option( Installer::DB_OPTION ) );
 	}
 }

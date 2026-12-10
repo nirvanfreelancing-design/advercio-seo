@@ -146,3 +146,12 @@ tr.is-disabled td { opacity: .55; }
 	padding-top: 16px;
 	border-top: 1px solid #dcdcde;
 }
+
+.advercio-section-title {
+	margin: 32px 0 8px;
+	font-size: 1.15em;
+}
+
+.advercio-charts--single {
+	grid-template-columns: minmax(320px, 760px);
+}

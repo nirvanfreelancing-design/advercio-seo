@@ -57,10 +57,9 @@
 
 	// Chart hover: crosshair snaps to the nearest day; one tooltip lists every measure.
 	function initChart( fig ) {
-		var points, labels;
+		var points;
 		try {
 			points = JSON.parse( fig.getAttribute( 'data-points' ) || '[]' );
-			labels = JSON.parse( fig.getAttribute( 'data-labels' ) || '{}' );
 		} catch ( e ) {
 			return;
 		}
@@ -87,9 +86,9 @@
 			var head = document.createElement( 'strong' );
 			head.textContent = p.d;
 			tip.appendChild( head );
-			[ [ 'clicks', p.c ], [ 'impressions', p.i ], [ 'ctr', p.r ], [ 'position', p.p ] ].forEach( function ( row ) {
+			( p.t || [] ).forEach( function ( row ) {
 				var line = document.createElement( 'span' );
-				line.textContent = ( labels[ row[ 0 ] ] || row[ 0 ] ) + ': ' + row[ 1 ];
+				line.textContent = row[ 0 ] + ': ' + row[ 1 ];
 				tip.appendChild( line );
 			} );
 			tip.hidden = false;

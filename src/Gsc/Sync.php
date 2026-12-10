@@ -7,28 +7,27 @@
 
 namespace Advercio\SEO\Gsc;
 
-use Advercio\SEO\Core\AbstractModule;
 use Advercio\SEO\Core\Cron;
 use Advercio\SEO\Core\Installer;
 use Advercio\SEO\Core\Logger;
+use Advercio\SEO\Google\Grant;
+use Advercio\SEO\Google\SyncBase;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Each hourly run re-fetches the most recent days (Search Console revises them) at most
- * every 6 hours, then backfills a few older days until the chosen history is complete.
- * One day = 3 kinds of request: totals, pages and page+query rows (paged, capped).
- * Rate-limit and server errors pause syncing for an hour. Data is stored per day and
- * replaced on re-fetch, so a run can be repeated safely.
+ * Search Console sync (scheduling in Google\SyncBase). One day = totals by date, rows by
+ * page and page+query rows (paged, capped by advercio_seo_gsc_max_query_rows).
  */
-class Sync extends AbstractModule {
+class Sync extends SyncBase {
 
-	const STATE         = 'advercio_seo_gsc_sync';
-	const BACKOFF       = 'advercio_seo_gsc_backoff';
-	const ROW_LIMIT     = 25000;
-	const RECENT_DAYS   = 4;
-	const RECENT_EVERY  = 21600; // 6 hours.
-	const RETENTION     = 490;   // Search Console keeps ~16 months.
+	const STATE        = 'advercio_seo_gsc_sync';
+	const BACKOFF      = 'advercio_seo_gsc_backoff';
+	const SERVICE      = 'gsc';
+	const ROW_LIMIT    = 25000;
+	const RECENT_DAYS  = 4;
+	const RECENT_EVERY = 21600; // 6 hours.
+	const RETENTION    = 490;   // Search Console keeps ~16 months.
 
 	/**
 	 * Module id.
@@ -64,136 +63,48 @@ class Sync extends AbstractModule {
 	}
 
 	/**
-	 * Sync state for the current property.
+	 * Grant.
 	 *
-	 * @return array{property:string, cursor:string, recent_at:int, last_run:int, last_success:int, days:int, complete:bool}
+	 * @return Grant
 	 */
-	public static function state() {
-		$s = get_option( self::STATE );
-		$s = is_array( $s ) ? $s : array();
-		$s = array_merge(
-			array(
-				'property'     => '',
-				'cursor'       => '',
-				'recent_at'    => 0,
-				'last_run'     => 0,
-				'last_success' => 0,
-				'days'         => 0,
-				'complete'     => false,
-			),
-			$s
-		);
-		if ( Connection::property_hash() !== $s['property'] ) {
-			$s = array(
-				'property'     => Connection::property_hash(),
-				'cursor'       => '',
-				'recent_at'    => 0,
-				'last_run'     => 0,
-				'last_success' => 0,
-				'days'         => 0,
-				'complete'     => false,
-			);
-		}
-		return $s;
+	protected static function service_grant() {
+		return Connection::grant();
 	}
 
 	/**
-	 * Run a sync pass.
+	 * Property.
 	 *
-	 * @param int      $budget        Max days fetched in this pass (recent + backfill).
-	 * @param int      $backfill_days How far back to fetch.
-	 * @param int|null $now           Timestamp (tests).
-	 * @return array{days:int, error:string}
+	 * @return string
 	 */
-	public static function run( $budget = 7, $backfill_days = 90, $now = null ) {
-		$now      = null === $now ? time() : (int) $now;
-		$property = Connection::property();
-		if ( ! Connection::is_connected() || '' === $property ) {
-			return array(
-				'days'  => 0,
-				'error' => '',
-			);
-		}
-		if ( get_transient( self::BACKOFF ) ) {
-			return array(
-				'days'  => 0,
-				'error' => __( 'Paused after a rate-limit or server error; retrying later.', 'advercio-seo' ),
-			);
-		}
-		$state             = self::state();
-		$state['last_run'] = $now;
-		$latest            = gmdate( 'Y-m-d', $now - DAY_IN_SECONDS );
-		$floor             = gmdate( 'Y-m-d', strtotime( $latest . ' -' . ( max( 28, min( 480, (int) $backfill_days ) ) - 1 ) . ' days' ) );
-		if ( '' === $state['cursor'] ) {
-			$state['cursor'] = gmdate( 'Y-m-d', strtotime( $latest . ' -' . self::RECENT_DAYS . ' days' ) );
-		}
-
-		$recent = array();
-		if ( $state['recent_at'] < $now - self::RECENT_EVERY ) {
-			for ( $i = self::RECENT_DAYS - 1; $i >= 0; $i-- ) {
-				$recent[] = gmdate( 'Y-m-d', strtotime( $latest . ' -' . $i . ' days' ) );
-			}
-		}
-
-		$done  = 0;
-		$error = self::fetch_days( $property, $recent, $done );
-		if ( '' === $error && $recent ) {
-			$state['recent_at'] = $now;
-		}
-		while ( '' === $error && $done < $budget && $state['cursor'] >= $floor ) {
-			$error = self::fetch_days( $property, array( $state['cursor'] ), $done );
-			if ( '' === $error ) {
-				$state['cursor'] = gmdate( 'Y-m-d', strtotime( $state['cursor'] . ' -1 day' ) );
-			}
-		}
-		$state['complete'] = $state['cursor'] < $floor;
-		$state['days']    += $done;
-		if ( '' === $error ) {
-			$state['last_success'] = $now;
-			Connection::set_error( '' );
-		}
-		update_option( self::STATE, $state, false );
-		if ( $done ) {
-			self::prune( $now );
-		}
-		return array(
-			'days'  => $done,
-			'error' => $error,
-		);
+	protected static function current_property() {
+		return Connection::property();
 	}
 
 	/**
-	 * Fetch days in order, stopping at the first error.
+	 * Property hash.
 	 *
-	 * @param string   $property Property.
-	 * @param string[] $days     Days.
-	 * @param int      $done     Counter (by reference).
-	 * @return string Error message, empty on success.
+	 * @return string
 	 */
-	private static function fetch_days( $property, array $days, &$done ) {
-		foreach ( $days as $day ) {
-			$result = self::sync_day( $property, $day );
-			if ( is_wp_error( $result ) ) {
-				$data   = $result->get_error_data();
-				$status = is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : 0;
-				if ( 429 === $status || $status >= 500 || 'advercio_seo_gsc_http' === $result->get_error_code() ) {
-					set_transient( self::BACKOFF, 1, HOUR_IN_SECONDS );
-				}
-				Connection::set_error( $result->get_error_message() );
-				Logger::log(
-					'error',
-					'gsc',
-					'Search Console sync failed',
-					array(
-						'day'   => $day,
-						'error' => $result->get_error_message(),
-					)
-				);
-				return $result->get_error_message();
-			}
-			++$done;
-		}
-		return '';
+	protected static function current_hash() {
+		return Connection::property_hash();
+	}
+
+	/**
+	 * Dated tables.
+	 *
+	 * @return string[]
+	 */
+	protected static function dated_tables() {
+		return array( 'gsc_totals', 'gsc_pages', 'gsc_queries' );
+	}
+
+	/**
+	 * Label.
+	 *
+	 * @return string
+	 */
+	protected static function label() {
+		return 'Search Console';
 	}
 
 	/**
@@ -308,46 +219,9 @@ class Sync extends AbstractModule {
 			$rows[ $uh . $qh ] = $wpdb->prepare( '(%s,%s,%s,%s,%d,%d,%f)', $prop, $day, $uh, $qh, (int) $r['clicks'], (int) $r['impressions'], (float) $r['position'] );
 		}
 		$stored += self::insert_rows( $t['gsc_queries'], '(property,date,url_hash,query_hash,clicks,impressions,position)', array_values( $rows ) );
-		$dim_rows = array();
-		foreach ( $dims as $h => $value ) {
-			$dim_rows[] = $wpdb->prepare( '(%s,%s)', $h, $value );
-		}
-		foreach ( array_chunk( $dim_rows, 500 ) as $chunk ) {
-			$wpdb->query( "INSERT IGNORE INTO {$t['gsc_dims']} (hash,value) VALUES " . implode( ',', $chunk ) );
-		}
+		self::store_dims( $dims );
 		// phpcs:enable
 		return $stored;
-	}
-
-	/**
-	 * Multi-row insert in chunks.
-	 *
-	 * @param string   $table   Table.
-	 * @param string   $columns Column list.
-	 * @param string[] $rows    Prepared value tuples.
-	 * @return int
-	 */
-	private static function insert_rows( $table, $columns, array $rows ) {
-		global $wpdb;
-		foreach ( array_chunk( $rows, 500 ) as $chunk ) {
-			$wpdb->query( "INSERT INTO {$table} {$columns} VALUES " . implode( ',', $chunk ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- tuples prepared above.
-		}
-		return count( $rows );
-	}
-
-	/**
-	 * Delete data older than the retention window.
-	 *
-	 * @param int $now Timestamp.
-	 * @return void
-	 */
-	public static function prune( $now ) {
-		global $wpdb;
-		$cut = gmdate( 'Y-m-d', (int) $now - self::RETENTION * DAY_IN_SECONDS );
-		foreach ( array( 'gsc_totals', 'gsc_pages', 'gsc_queries' ) as $key ) {
-			$table = Installer::table( $key );
-			$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE date < %s", $cut ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		}
 	}
 
 	/**

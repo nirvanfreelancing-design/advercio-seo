@@ -9,8 +9,10 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and [
 - Quota-aware hourly sync: re-fetches the last 4 days every 6 hours (Search Console revises recent data) and backfills older days 7 per run up to the chosen history (28 days to 16 months); backs off for an hour on 429/5xx; keeps 490 days.
 - Search Performance screen: 7 days to 16 months, clicks/impressions/CTR/position with change against the previous period, daily line charts with keyboard-accessible tooltips and a table view, top pages, top queries, rule-based low-CTR opportunities (against the site's own CTR at similar positions) and pages losing clicks. Every figure is labelled with its source and dates.
 - Search Console figures on the Overview screen and a **Search** tab in the post editor meta box (last 28 days for that URL, top queries).
-- `Security\Crypto` helper; `ADVERCIO_SEO_ENCRYPTION_KEY`, `ADVERCIO_SEO_GSC_CLIENT_ID`, `ADVERCIO_SEO_GSC_CLIENT_SECRET` constants; filters `advercio_seo_gsc_redirect_uri` and `advercio_seo_gsc_max_query_rows`.
-- DB version 3: `gsc_totals`, `gsc_pages`, `gsc_queries`, `gsc_dims` tables.
+- Google Analytics 4 (optional): separate read-only grant (`analytics.readonly`) through the same Google OAuth client and redirect URI, property picker (auto-selected when only one), hourly sync of sessions, engaged sessions, engagement time and key events from the **Organic Search** channel, per day and landing page. Shown in its own section of Search Performance (tiles with period comparison, daily chart, top organic landing pages) and in the editor Search tab, never merged with Search Console figures.
+- Shared Google layer: `Google\Client` (one OAuth client), `Google\Grant` (one authorization per service), `Google\Http`, `Google\SyncBase` (quota-aware day scheduler used by both services).
+- `Security\Crypto` helper; `ADVERCIO_SEO_ENCRYPTION_KEY`, `ADVERCIO_SEO_GOOGLE_CLIENT_ID`, `ADVERCIO_SEO_GOOGLE_CLIENT_SECRET` constants; filters `advercio_seo_google_redirect_uri` and `advercio_seo_gsc_max_query_rows`.
+- DB version 4: `gsc_totals`, `gsc_pages`, `gsc_queries`, `gsc_dims`, `ga4_totals`, `ga4_pages` tables.
 
 ## [0.1.0] - 2026-12-10
 

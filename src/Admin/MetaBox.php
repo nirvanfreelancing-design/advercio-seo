@@ -9,6 +9,9 @@ namespace Advercio\SEO\Admin;
 
 use Advercio\SEO\Core\AbstractModule;
 use Advercio\SEO\Core\Capabilities;
+use Advercio\SEO\Ga4\Connection as Ga4Connection;
+use Advercio\SEO\Ga4\Report as Ga4Report;
+use Advercio\SEO\Ga4\Reports as Ga4Reports;
 use Advercio\SEO\Gsc\Connection as GscConnection;
 use Advercio\SEO\Gsc\Metrics as GscMetrics;
 use Advercio\SEO\Gsc\Reports as GscReports;
@@ -77,7 +80,8 @@ class MetaBox extends AbstractModule {
 		if ( $is_news ) {
 			$tabs['news'] = __( 'Newsroom', 'advercio-seo' );
 		}
-		$show_search = 'publish' === $post->post_status && current_user_can( Capabilities::VIEW_REPORTS ) && GscConnection::is_connected() && '' !== GscConnection::property();
+		$gsc_ready   = GscConnection::is_connected() && '' !== GscConnection::property();
+		$show_search = 'publish' === $post->post_status && current_user_can( Capabilities::VIEW_REPORTS ) && ( $gsc_ready || Ga4Connection::is_ready() );
 		if ( $show_search ) {
 			$tabs['search'] = __( 'Search', 'advercio-seo' );
 		}
@@ -186,12 +190,28 @@ class MetaBox extends AbstractModule {
 	}
 
 	/**
-	 * Search Console figures for this post (last 28 days with data). Read-only.
+	 * Search Console and GA4 figures for this post (last 28 days with data). Read-only.
 	 *
 	 * @param \WP_Post $post Post.
 	 * @return void
 	 */
 	private function search_panel( $post ) {
+		if ( GscConnection::is_connected() && '' !== GscConnection::property() ) {
+			$this->gsc_panel( $post );
+		}
+		if ( Ga4Connection::is_ready() ) {
+			$this->ga4_panel( $post );
+		}
+	}
+
+	/**
+	 * Search Console block.
+	 *
+	 * @param \WP_Post $post Post.
+	 * @return void
+	 */
+	private function gsc_panel( $post ) {
+		echo '<h4>' . esc_html__( 'Google Search Console', 'advercio-seo' ) . '</h4>';
 		$coverage = GscReports::coverage();
 		if ( ! $coverage['days'] ) {
 			echo '<p>' . esc_html__( 'No Search Console data has been synced yet.', 'advercio-seo' ) . '</p>';
@@ -325,5 +345,38 @@ class MetaBox extends AbstractModule {
 				update_post_meta( $post_id, $key, $value );
 			}
 		}
+	}
+
+	/**
+	 * GA4 organic-search block (landing page = this post's path).
+	 *
+	 * @param \WP_Post $post Post.
+	 * @return void
+	 */
+	private function ga4_panel( $post ) {
+		echo '<h4>' . esc_html__( 'Google Analytics 4 · Organic Search', 'advercio-seo' ) . '</h4>';
+		$coverage = Ga4Reports::coverage();
+		if ( ! $coverage['days'] ) {
+			echo '<p>' . esc_html__( 'No GA4 data has been synced yet.', 'advercio-seo' ) . '</p>';
+			return;
+		}
+		$r    = GscMetrics::ranges( $coverage['latest'], 28 );
+		$path = (string) wp_parse_url( (string) get_permalink( $post ), PHP_URL_PATH );
+		$rows = '' !== $path ? Ga4Reports::pages( $r['start'], $r['end'], 1, $path ) : array();
+		echo '<p class="advercio-source">';
+		Ui::badge( 'measured' );
+		/* translators: 1: start date 2: end date */
+		echo ' ' . esc_html( sprintf( __( 'GA4 sessions from organic search (all search engines), %1$s to %2$s.', 'advercio-seo' ), $r['start'], $r['end'] ) ) . '</p>';
+		if ( ! $rows ) {
+			echo '<p>' . esc_html__( 'GA4 recorded no organic-search sessions starting on this page in this period.', 'advercio-seo' ) . '</p>';
+			return;
+		}
+		$t = $rows[0];
+		echo '<table class="widefat striped"><tbody>';
+		echo '<tr><th>' . esc_html__( 'Organic sessions', 'advercio-seo' ) . '</th><td>' . esc_html( number_format_i18n( $t['sessions'] ) ) . '</td></tr>';
+		echo '<tr><th>' . esc_html__( 'Engagement rate', 'advercio-seo' ) . '</th><td>' . esc_html( number_format_i18n( 100 * $t['engagement_rate'], 1 ) . '%' ) . '</td></tr>';
+		echo '<tr><th>' . esc_html__( 'Average engagement time per session', 'advercio-seo' ) . '</th><td>' . esc_html( Ga4Report::duration( $t['avg_engagement'] ) ) . '</td></tr>';
+		echo '<tr><th>' . esc_html__( 'Key events', 'advercio-seo' ) . '</th><td>' . esc_html( number_format_i18n( $t['key_events'] ) ) . '</td></tr>';
+		echo '</tbody></table>';
 	}
 }

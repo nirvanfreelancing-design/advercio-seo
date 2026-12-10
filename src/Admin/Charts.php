@@ -53,6 +53,37 @@ class Charts {
 	}
 
 	/**
+	 * Tooltip lines for a Search Console day.
+	 *
+	 * @param array<string, mixed> $r Row.
+	 * @return array<int, array{0:string, 1:string}>
+	 */
+	private static function gsc_tip( array $r ) {
+		$impr = (int) $r['impressions'];
+		return array(
+			array( __( 'Clicks', 'advercio-seo' ), number_format_i18n( (int) $r['clicks'] ) ),
+			array( __( 'Impressions', 'advercio-seo' ), number_format_i18n( $impr ) ),
+			array( __( 'CTR', 'advercio-seo' ), $impr > 0 ? number_format_i18n( 100 * (int) $r['clicks'] / $impr, 1 ) . '%' : '—' ),
+			array( __( 'Avg. position', 'advercio-seo' ), $impr > 0 ? number_format_i18n( (float) $r['position'], 1 ) : '—' ),
+		);
+	}
+
+	/**
+	 * Tooltip lines for a GA4 day.
+	 *
+	 * @param array<string, mixed> $r Row.
+	 * @return array<int, array{0:string, 1:string}>
+	 */
+	private static function ga4_tip( array $r ) {
+		$sessions = (int) $r['sessions'];
+		return array(
+			array( __( 'Sessions', 'advercio-seo' ), number_format_i18n( $sessions ) ),
+			array( __( 'Engagement rate', 'advercio-seo' ), $sessions > 0 ? number_format_i18n( 100 * (int) $r['engaged_sessions'] / $sessions, 1 ) . '%' : '—' ),
+			array( __( 'Key events', 'advercio-seo' ), number_format_i18n( (int) $r['key_events'] ) ),
+		);
+	}
+
+	/**
 	 * Daily line chart.
 	 *
 	 * @param string                           $title  Chart title (what it shows).
@@ -90,20 +121,10 @@ class Charts {
 		foreach ( $rows as $r ) {
 			$points[] = array(
 				'd' => wp_date( get_option( 'date_format' ), strtotime( $r['date'] . ' 12:00:00 UTC' ) ),
-				'c' => number_format_i18n( (int) $r['clicks'] ),
-				'i' => number_format_i18n( (int) $r['impressions'] ),
-				'r' => (int) $r['impressions'] > 0 ? number_format_i18n( 100 * (int) $r['clicks'] / (int) $r['impressions'], 1 ) . '%' : '—',
-				'p' => (int) $r['impressions'] > 0 ? number_format_i18n( (float) $r['position'], 1 ) : '—',
+				't' => isset( $r['sessions'] ) ? self::ga4_tip( $r ) : self::gsc_tip( $r ),
 			);
 		}
-		$labels = array(
-			'clicks'      => __( 'Clicks', 'advercio-seo' ),
-			'impressions' => __( 'Impressions', 'advercio-seo' ),
-			'ctr'         => __( 'CTR', 'advercio-seo' ),
-			'position'    => __( 'Avg. position', 'advercio-seo' ),
-		);
-
-		echo '<figure class="advercio-chart" data-points="' . esc_attr( (string) wp_json_encode( $points ) ) . '" data-labels="' . esc_attr( (string) wp_json_encode( $labels ) ) . '" data-w="' . (int) $w . '" data-ml="' . (int) $ml . '" data-pw="' . (int) $pw . '">';
+		echo '<figure class="advercio-chart" data-points="' . esc_attr( (string) wp_json_encode( $points ) ) . '" data-w="' . (int) $w . '" data-ml="' . (int) $ml . '" data-pw="' . (int) $pw . '">';
 		echo '<figcaption class="advercio-chart__title">' . esc_html( $title ) . '</figcaption>';
 		echo '<div class="advercio-chart__plot"><svg viewBox="0 0 ' . (int) $w . ' ' . (int) $h . '" role="img" aria-label="' . esc_attr( $title ) . '">';
 		for ( $v = 0; $v <= $top + 1e-9; $v += $step ) {

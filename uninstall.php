@@ -16,14 +16,14 @@ require_once __DIR__ . '/src/autoload.php';
  */
 function advercio_seo_uninstall_site() {
 	global $wpdb;
-	foreach ( array( 'advercio_seo_daily', 'advercio_seo_audit', 'advercio_seo_links', 'advercio_seo_gsc_sync' ) as $advercio_hook ) {
+	foreach ( array( 'advercio_seo_daily', 'advercio_seo_audit', 'advercio_seo_links', 'advercio_seo_gsc_sync', 'advercio_seo_ga4_sync' ) as $advercio_hook ) {
 		wp_clear_scheduled_hook( $advercio_hook );
 	}
 	$advercio_settings = get_option( 'advercio_seo_settings', array() );
 	if ( empty( $advercio_settings['delete_data_on_uninstall'] ) ) {
 		return; // Default: keep all SEO data so nothing is lost.
 	}
-	foreach ( array( 'advercio_seo_redirects', 'advercio_seo_404', 'advercio_seo_issues', 'advercio_seo_log', 'advercio_seo_migration', 'advercio_seo_links', 'advercio_seo_gsc_totals', 'advercio_seo_gsc_pages', 'advercio_seo_gsc_queries', 'advercio_seo_gsc_dims' ) as $advercio_table ) {
+	foreach ( array( 'advercio_seo_redirects', 'advercio_seo_404', 'advercio_seo_issues', 'advercio_seo_log', 'advercio_seo_migration', 'advercio_seo_links', 'advercio_seo_gsc_totals', 'advercio_seo_gsc_pages', 'advercio_seo_gsc_queries', 'advercio_seo_gsc_dims', 'advercio_seo_ga4_totals', 'advercio_seo_ga4_pages' ) as $advercio_table ) {
 		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}{$advercio_table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange
 	}
 	// phpcs:disable WordPress.DB.DirectDatabaseQuery
