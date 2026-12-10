@@ -4,7 +4,7 @@ Tags: seo, schema, news sitemap, redirects, hindi
 Requires at least: 6.2
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 0.3.0
+Stable tag: 0.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -57,7 +57,7 @@ Advercio SEO stores 404 request data (URL, referrer, user agent; no IP addresses
 
 == Changelog ==
 
-= Unreleased =
+= 0.4.0 =
 * Internal Linking: orphan items, most-linked items, link opportunities with one-click approved insertion, related items.
 * Content Growth Planner: tasks with assignment that follows WordPress permissions, calendar, rule-based recommendations, topic clusters.
 * Optional AI Assistant (off by default): title, description and focus keyword suggestions with consent, encrypted key and daily limits.

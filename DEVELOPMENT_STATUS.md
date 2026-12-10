@@ -4,21 +4,22 @@ _Last updated: 2026-12-10_
 
 | Item | Value |
 |---|---|
-| Current version | `0.3.0` (Site Kit and CSV import; released from `main`) |
-| DB version | `7` on `develop` (links `target_id`, `tasks` table); `6` in v0.3.0 |
-| Release | v0.3.0 via release PR develop → main, approved by the owner on 2026-12-10 |
-| Current branch | `claude/project-thread-i5r7ci` (phases 4, 5, 8 and hardening, PR into `develop`) |
+| Current version | `0.4.0`, prepared on `develop`, not released yet (plugin header, `ADVERCIO_SEO_VERSION`, readme Stable tag, CHANGELOG) |
+| DB version | `7` (links `target_id`, `tasks` table); `6` in v0.3.0, `5` in v0.2.0 |
+| Release process | Release PR `develop` → `main` (needs the required CI checks), then the Release workflow on `main`, both only with the owner's approval |
+| Current branch | `develop` (phases 4, 5, 8 and hardening merged in #12; 0.4.0 release prep in a PR into `develop`) |
 | Latest feature commit | see `git log` (migration, bulk editor, link checker, release hardening) |
 | Current phase | Phases 1–4, 6, 7 and 8 ✅. Phase 5 done except licensed keyword data; 9 and 10 done except items that need outside people (see DEVELOPMENT_PLAN.md). |
-| Latest release | **v0.1.0**, published 2026-12-10 from `main` at `6e2fea2` by the Release workflow (run 48486494627). Assets: `advercio-seo.zip` (SHA-256 `11b6ad1f…dbcf`, verified after download) and `advercio-seo.zip.sha256`. |
+| Latest release | **v0.3.0**, published 2026-12-10 from `main` at `6aac12e` by the Release workflow. Earlier: **v0.2.0** at `d4a938c`, **v0.1.0** at `6e2fea2`. The assets of all three (`advercio-seo.zip`, `advercio-seo.zip.sha256`) were downloaded and checked: checksums match, versions match, no development files. |
 
 ## GitHub repository status
 
 - Remote: `https://github.com/nirvanfreelancing-design/advercio-seo`.
-- Branches: `main` and `develop` created on 2026-12-10 at `6e2fea2` (owner approved). `claude/confident-heisenberg-vdbvc7` is the cloud session branch.
-- Tag `v0.1.0` and the GitHub release point at `6e2fea2`.
-- **Still the owner's to do in GitHub settings** (this session can't change repository settings): set `main` as the default branch (it is still `claude/confident-heisenberg-vdbvc7`), protect `main`, add required reviewers to the `production` environment, and make the repository private if wanted (it is public).
-- Five Dependabot PRs are open against the old default branch. Retarget or close them once `main` is the default.
+- Branches: `main` (default branch) and `develop`. Feature work arrives in `develop` through pull requests from `claude/*` branches.
+- `main` is protected by the "Protect main" ruleset: no deletion or force-push, changes only through pull requests, and seven required CI checks (unit tests on PHP 7.4 and 8.3, standards and static analysis, SQLite and MySQL integration, security checks, package).
+- Tags and GitHub releases: `v0.1.0` (`6e2fea2`), `v0.2.0` (`d4a938c`), `v0.3.0` (`6aac12e`).
+- Dependabot PRs #1–#5 are merged or closed; their updates are in `develop`.
+- **Still the owner's to decide in GitHub settings:** required reviewers on the `production` environment (this session can't read environment settings) and whether the repository should be private (it is public).
 - Actions use version tags, not commit SHAs; Dependabot now proposes updates.
 
 ## Completed
@@ -86,4 +87,4 @@ See DEVELOPMENT_PLAN.md → "Next tasks".
 
 ## Exact next action
 
-Owner: review the phases 4/5/8 PR into `develop`. Then add an AI API key on a test site, and test Site Kit on a real site.
+Owner: review the 0.4.0 release-prep PR into `develop`, then approve the release (release PR `develop` → `main`, then the Release workflow with version `0.4.0`). Separately: add an AI API key on a test site, and test Site Kit on a real site.
