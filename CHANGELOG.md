@@ -4,6 +4,8 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and [
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-11
+
 ### Fixed
 - **WordPress updates now work.** The plugin is published as GitHub releases, not on wordpress.org, and had no update source, so Dashboard → Updates never offered new versions and auto-updates could not run. The plugin header now has `Update URI: https://github.com/nirvanfreelancing-design/advercio-seo`, and the new `Core\Updater` module answers WordPress's update check with the latest GitHub release and its `advercio-seo.zip` (cached for 6 hours, refreshed by **Check again**). "View details" shows the release notes. An update keeps the plugin in its current folder even if it was first installed from a differently named ZIP. Opt out with the `advercio_seo_github_updates` filter.
 

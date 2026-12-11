@@ -4,7 +4,7 @@ Tags: seo, schema, news sitemap, redirects, hindi
 Requires at least: 6.2
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 0.5.0
+Stable tag: 0.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -58,6 +58,9 @@ Only if you enable "Delete all Advercio SEO data when the plugin is uninstalled"
 Advercio SEO stores 404 request data (URL, referrer, user agent; no IP addresses) for the retention period you choose, and an activity log of administrative actions with secrets redacted. It sets no cookies on the frontend. When Search Console or GA4 is connected it stores Google's aggregated figures (Search Console pages, queries, clicks, impressions, positions; GA4 organic-search sessions, engagement and key events per landing page) for up to 490 days, and encrypted Google authorizations that you can revoke by disconnecting. No visitor-level data is stored. If the AI Assistant is set up, its API key is stored encrypted, and only request counts and token totals are kept (never the content sent). Author profile fields (job title, profile links, areas of expertise) are stored as user meta and published in the author's structured data.
 
 == Changelog ==
+
+= 0.5.1 =
+* WordPress now finds new Advercio SEO versions: updates come from the plugin's GitHub releases, so Dashboard → Updates and auto-updates work. Install 0.5.1 by hand once; later versions update through WordPress.
 
 = 0.5.0 =
 * Theme compatibility: Integrations shows whether the theme lets Advercio SEO set titles and checks live pages for SEO tags printed twice; the hourly monitor reports duplicates too.

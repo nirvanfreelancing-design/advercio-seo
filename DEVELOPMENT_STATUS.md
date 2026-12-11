@@ -5,9 +5,9 @@ _Last updated: 2026-12-11_
 | Item | Value |
 |---|---|
 | Current version | `0.5.0`, prepared on `develop`, not released yet (plugin header, `ADVERCIO_SEO_VERSION`, readme Stable tag, CHANGELOG, POT) |
-| DB version | `7` (unchanged in 0.5.0); `7` in v0.4.0 (links `target_id`, `tasks` table); `6` in v0.3.0, `5` in v0.2.0 |
+| DB version | `7` (unchanged in 0.5.0 and 0.5.1); `7` in v0.4.0 (links `target_id`, `tasks` table); `6` in v0.3.0, `5` in v0.2.0 |
 | Release process | Release PR `develop` → `main` (needs the required CI checks), then the Release workflow on `main`, both only with the owner's approval |
-| Current branch | `develop` (Phase 9 merged in #16; 0.5.0 release prep in its own PR) |
+| Current branch | `develop` (GitHub updater merged in #19; 0.5.1 release prep in its own PR) |
 | Latest feature commit | see `git log` (migration, bulk editor, link checker, release hardening) |
 | Current phase | Phases 1–4 and 6–9 ✅ (Phase 9's Advercio integration contract is untested against the real Advercio products). Phase 5 done except licensed keyword data; 10 done except items that need outside people (see DEVELOPMENT_PLAN.md). |
 | Latest release | **v0.4.0**, published 2026-12-10 14:32 UTC from `main` at `a74e95b` by the Release workflow (run 48568875574), after release PR #14. Earlier: **v0.3.0** at `6aac12e`, **v0.2.0** at `d4a938c`, **v0.1.0** at `6e2fea2`. The assets of all four (`advercio-seo.zip`, `advercio-seo.zip.sha256`) were downloaded and checked: checksums match, versions match, no development files. v0.4.0 ZIP SHA-256 starts `b281d1a3d26df61d`. |
@@ -100,4 +100,4 @@ See DEVELOPMENT_PLAN.md → "Next tasks".
 
 ## Exact next action
 
-Owner: approve the 0.5.0 release (release PR `develop` → `main`, then the Release workflow with version `0.5.0`). Then install it on a staging site and check the upgrade from the version it ran before, and run **Integrations → Check theme output** with the site's real theme. Then add an AI API key on that site, test Site Kit connected to Search Console and GA4, and check the availability monitor (some hosts block loopback requests). After that, the items in DEVELOPMENT_PLAN.md → "Next tasks".
+Owner: approve the 0.5.1 release (release PR `develop` → `main`, then the Release workflow with version `0.5.1`), and install 0.5.1 by hand once on each site; later versions arrive through Dashboard → Updates. Then install it on a staging site and check the upgrade from the version it ran before, and run **Integrations → Check theme output** with the site's real theme. Then add an AI API key on that site, test Site Kit connected to Search Console and GA4, and check the availability monitor (some hosts block loopback requests). After that, the items in DEVELOPMENT_PLAN.md → "Next tasks".
