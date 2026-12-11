@@ -13,6 +13,7 @@ use Advercio\SEO\Core\Capabilities;
 use Advercio\SEO\Core\Conflicts;
 use Advercio\SEO\Core\Cron;
 use Advercio\SEO\Core\Logger;
+use Advercio\SEO\Frontend\ThemeCompat;
 use Advercio\SEO\Ga4\Api as Ga4Api;
 use Advercio\SEO\Ga4\Connection as Ga4Connection;
 use Advercio\SEO\Ga4\Sync as Ga4Sync;
@@ -83,6 +84,7 @@ class Admin extends AbstractModule {
 			'issue_action'    => 'handle_issue_action',
 			'run_audit'       => 'handle_run_audit',
 			'check_availability' => 'handle_check_availability',
+			'theme_check'     => 'handle_theme_check',
 			'run_job'         => 'handle_run_job',
 			'bulk_save'       => 'handle_bulk_save',
 			'migration_start' => 'handle_migration_start',
@@ -477,6 +479,31 @@ class Admin extends AbstractModule {
 		Logger::log( 'info', 'monitor', 'Manual availability check', $result );
 		/* translators: 1: URLs checked 2: findings */
 		$this->back( 'technical', sprintf( __( 'Availability check complete: %1$d URL(s) checked, %2$d finding(s).', 'advercio-seo' ), $result['checked'], $result['issues'] ) );
+	}
+
+	/**
+	 * Fetch sample pages and check the theme's head output for duplicate SEO tags.
+	 *
+	 * @return void
+	 */
+	public function handle_theme_check() {
+		$this->guard( Capabilities::MANAGE_INTEGRATIONS, 'advercio_seo_theme_check' );
+		$result = ThemeCompat::run_check();
+		$issues = 0;
+		foreach ( $result['pages'] as $page ) {
+			$issues += ( '' !== $page['error'] || $page['duplicates'] ) ? 1 : 0;
+		}
+		Logger::log(
+			'info',
+			'integrations',
+			'Theme output check',
+			array(
+				'pages' => count( $result['pages'] ),
+				'with_findings' => $issues,
+			)
+		);
+		/* translators: 1: pages checked 2: pages with findings */
+		$this->back( 'integrations', sprintf( __( 'Theme check complete: %1$d page(s) checked, %2$d with findings.', 'advercio-seo' ), count( $result['pages'] ), $issues ), $issues ? 'warning' : 'success' );
 	}
 
 	/**

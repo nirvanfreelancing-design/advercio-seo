@@ -8,6 +8,7 @@
 | `/checklist/{id}` | GET | edit SEO for post | Newsroom checklist items (`status: pass\|warn\|fail`, `basis: google-doc\|best-practice`) and update history |
 | `/search-panel/{id}` | GET | `advercio_seo_view_reports` + `edit_post` | HTML of the editor **Search** tab for a published post: live Site Kit data for the current user, else imported page-level datasets (or the direct connection when switched on). |
 | `/ai/suggest` | POST | `advercio_seo_edit_meta` + `edit_post` | AI suggestions for one field. Body: `post_id`, `field` (`title`, `description`, `focus_keyword`), optional unsaved `title` and `content`. Returns `suggestions[]` (max 3), `model`, `provider`. 409 when AI is not set up, 429 at the daily limit. Nothing is saved. |
+| `/post-seo/{id}` | GET | `advercio_seo_edit_meta` + `edit_post` | Resolved SEO values of a post as its page prints them: `post_id, title, description, canonical` (empty when noindex), `robots{index,follow}`, `image{url,width,height,alt}\|null`, `output_active`. For builders and previews. |
 | `/issues` | GET | `advercio_seo_view_reports` | Audit findings. Params: `status`, `severity`, `page`. Includes `counts`. |
 | `/audit` | POST | `advercio_seo_run_audits` | Runs the audit now. Returns 409 if one is already running. |
 
@@ -18,6 +19,12 @@ Post and term SEO meta are also exposed through the core REST API (`meta._adverc
 - `advercio_seo_breadcrumbs( bool $display = true ): string`
 - Shortcode `[advercio_breadcrumbs]`
 - `advercio_seo()` returns the `Plugin` instance (`->settings()`, `->module( $id )`).
+- `advercio_seo_output_active(): bool` whether head tags, schema and sitemaps are printed (false while another SEO plugin is active, unless output is forced).
+- `advercio_seo_get_post_seo( int|WP_Post|null $post = null ): array` resolved `title`, `description`, `canonical`, `robots`, `image` of a post, independent of the current query (empty array for a missing post).
+
+## Theme support
+
+- `add_theme_support( 'advercio-seo', array( 'breadcrumbs' => bool, 'schema' => bool ) )`: the theme leaves SEO tags to Advercio SEO; `breadcrumbs` means it prints `advercio_seo_breadcrumbs()` itself, `schema` that it prints no structured data of its own. Shown on the Integrations screen.
 
 ## Actions
 
@@ -38,6 +45,7 @@ Post and term SEO meta are also exposed through the core REST API (`meta._adverc
 | `advercio_seo_breadcrumbs` | `array{name,url}[]` |
 | `advercio_seo_sitemap_post_urls` | `array $urls, string $type, int $page` |
 | `advercio_seo_ai_providers` | `array<string, string>` provider id => class implementing `Advercio\SEO\Ai\Provider` |
+| `advercio_seo_integrations` | `array<string, array{label:string, version?:string, description?:string, url?:string}>` products announcing an integration (shown under Integrations → Advercio products; `url` must point into this admin) |
 | `advercio_seo_conflicting_plugins` | `string[]` detected plugin labels |
 | `advercio_seo_frontend_output` | `bool` |
 | `advercio_seo_migration_sources` | `array<string, Migration\Source>` keyed by id |

@@ -204,6 +204,20 @@ class AvailabilityTest extends IntegrationTestCase {
 		$this->assertSame( array( 'page_canonical_elsewhere' ), $this->open_types( $b ) );
 	}
 
+	public function test_duplicate_head_tags_from_the_theme_are_reported_and_resolved() {
+		$home = home_url( '/' );
+		$this->site[ $home ] = array( 200, '<!doctype html><html><head><title>Ours</title><title>Theme</title><meta name="description" content="A"><meta name="description" content="B"><link rel="canonical" href="' . $home . '"></head><body><svg><title>icon</title></svg></body></html>' );
+		$this->monitor()->run();
+		$this->assertSame( array( 'page_duplicate_tags' ), $this->open_types( $home ) );
+		$issue = Issues::query( array( 'per_page' => 50 ) )['items'][0];
+		$this->assertStringContainsString( '<title> × 2', $issue['message'] );
+		$this->assertStringContainsString( 'meta description × 2', $issue['message'] );
+
+		$this->site[ $home ] = array( 200, $this->page( $home ) );
+		$this->monitor()->run();
+		$this->assertSame( array(), $this->open_types( $home ), 'Fixed theme output resolves the issue.' );
+	}
+
 	public function test_loopback_failure_reports_one_warning_and_keeps_url_issues() {
 		foreach ( array_keys( $this->site ) as $url ) {
 			$this->site[ $url ] = new \WP_Error( 'http_request_failed', 'cURL error 7: connection refused' );

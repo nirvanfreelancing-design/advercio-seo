@@ -7,6 +7,7 @@
 
 namespace Advercio\SEO\Admin;
 
+use Advercio\SEO\Ai\Assistant;
 use Advercio\SEO\Core\Capabilities;
 use Advercio\SEO\Core\Conflicts;
 use Advercio\SEO\Core\Cron;
@@ -35,6 +36,7 @@ use Advercio\SEO\Monitor\Issues;
 use Advercio\SEO\Monitor\NotFoundMonitor;
 use Advercio\SEO\Redirects\Matcher;
 use Advercio\SEO\Redirects\Repository;
+use Advercio\SEO\Frontend\ThemeCompat;
 use Advercio\SEO\Sitemaps\Sitemaps;
 
 defined( 'ABSPATH' ) || exit;
@@ -929,11 +931,12 @@ class Pages {
 		}
 		echo '</tbody></table>';
 		$warnings = array();
-		if ( count( $r['canonical'] ) > 1 ) {
-			$warnings[] = __( 'Multiple canonical tags found.', 'advercio-seo' );
-		}
-		if ( count( $r['description'] ) > 1 ) {
-			$warnings[] = __( 'Multiple meta descriptions found.', 'advercio-seo' );
+		foreach ( Inspector::duplicates( $r ) as $tag => $n ) {
+			if ( 'JSON-LD' === $tag ) {
+				continue; // Reported with the structured data issues below.
+			}
+			/* translators: 1: number of tags 2: tag name */
+			$warnings[] = sprintf( __( '%1$d %2$s tags found; the page should have one. The theme or another plugin may print its own.', 'advercio-seo' ), $n, $tag );
 		}
 		if ( 1 !== (int) $r['h1'] ) {
 			/* translators: %d count */
@@ -1403,11 +1406,11 @@ class Pages {
 	 */
 	public function integrations() {
 		Ui::header( __( 'Integrations', 'advercio-seo' ), __( 'All integrations are optional. Core SEO features work without any connected service.', 'advercio-seo' ) );
-		$rows = array(
-			array( __( 'AI providers', 'advercio-seo' ), 'unavailable', __( 'Provider-independent, opt-in AI suggestions — Phase 5.', 'advercio-seo' ) ),
-			array( __( 'Keyword data providers', 'advercio-seo' ), 'unavailable', __( 'Licensed keyword metrics — Phase 5.', 'advercio-seo' ) ),
+		$ai_blocker = ( new Assistant( $this->settings ) )->blocker();
+		$rows       = array(
+			array( __( 'AI providers', 'advercio-seo' ), '' === $ai_blocker ? 'measured' : 'unavailable', '' === $ai_blocker ? __( 'AI suggestions are set up (AI Assistant screen).', 'advercio-seo' ) : $ai_blocker . ' ' . __( 'Set it up on the AI Assistant screen.', 'advercio-seo' ) ),
+			array( __( 'Keyword data providers', 'advercio-seo' ), 'planned', __( 'Search volume and difficulty need a licensed data provider. None is built in yet; volumes are never estimated.', 'advercio-seo' ) ),
 		);
-		$theme = wp_get_theme();
 		GoogleScreens::service_card( 'gsc' );
 		GoogleScreens::service_card( 'ga4' );
 		GoogleScreens::import_card();
@@ -1427,12 +1430,93 @@ class Pages {
 		}
 		echo '</tbody></table>';
 		Ui::card_end();
-		Ui::card( __( 'Advercio ecosystem', 'advercio-seo' ) );
-		/* translators: %s theme name */
-		echo '<p>' . esc_html( sprintf( __( 'Active theme: %s. Advercio SEO has no hard dependency on any theme; output is preserved when themes change.', 'advercio-seo' ), $theme->get( 'Name' ) ) ) . '</p>';
-		echo '<p class="description">' . esc_html__( 'Advercio products integrate through the advercio_seo_loaded action and documented filters (see docs/INTEGRATIONS.md).', 'advercio-seo' ) . '</p>';
-		Ui::card_end();
+		$this->theme_card();
+		$this->products_card();
 		Ui::footer();
+	}
+
+	/**
+	 * Theme compatibility card: what the theme supports and a live duplicate-tag check.
+	 *
+	 * @return void
+	 */
+	private function theme_card() {
+		$st  = ThemeCompat::status();
+		$yes = __( 'Yes', 'advercio-seo' );
+		$no  = __( 'No', 'advercio-seo' );
+		Ui::card( __( 'Theme compatibility', 'advercio-seo' ), 'measured' );
+		echo '<table class="widefat striped advercio-kv"><tbody>';
+		echo '<tr><th>' . esc_html__( 'Active theme', 'advercio-seo' ) . '</th><td>' . esc_html( trim( $st['name'] . ' ' . $st['version'] ) . ( '' !== $st['parent'] ? ' (' . sprintf( /* translators: %s parent theme */ __( 'child of %s', 'advercio-seo' ), $st['parent'] ) . ')' : '' ) . ( $st['block_theme'] ? ' · ' . __( 'block theme', 'advercio-seo' ) : '' ) ) . '</td></tr>';
+		echo '<tr><th>' . esc_html__( 'Lets plugins set the page title (title-tag support)', 'advercio-seo' ) . '</th><td' . ( $st['title_tag'] ? '' : ' class="is-warning"' ) . '>' . esc_html( $st['title_tag'] ? $yes : $no . ' · ' . __( 'Titles set in Advercio SEO cannot be applied. Ask the theme developer to add add_theme_support( \'title-tag\' ) and remove the hard-coded <title>.', 'advercio-seo' ) ) . '</td></tr>';
+		$support = $st['support'];
+		if ( $support['declared'] ) {
+			$parts = array( __( 'Yes', 'advercio-seo' ) );
+			$parts[] = $support['breadcrumbs'] ? __( 'prints Advercio SEO breadcrumbs', 'advercio-seo' ) : __( 'breadcrumbs: add advercio_seo_breadcrumbs() or the [advercio_breadcrumbs] shortcode where they should appear', 'advercio-seo' );
+			if ( $support['schema'] ) {
+				$parts[] = __( 'prints no structured data of its own', 'advercio-seo' );
+			}
+			$declared = implode( ' · ', $parts );
+		} else {
+			$declared = __( 'No (optional; see docs/INTEGRATIONS.md)', 'advercio-seo' );
+		}
+		echo '<tr><th>' . esc_html__( 'Built for Advercio SEO', 'advercio-seo' ) . '</th><td>' . esc_html( $declared ) . '</td></tr>';
+		echo '</tbody></table>';
+
+		$check = ThemeCompat::last_check();
+		if ( $check ) {
+			echo '<h3>' . esc_html__( 'Rendered pages', 'advercio-seo' ) . '</h3>';
+			echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'URL', 'advercio-seo' ) . '</th><th scope="col">' . esc_html__( 'Result', 'advercio-seo' ) . '</th></tr></thead><tbody>';
+			foreach ( $check['pages'] as $page ) {
+				$notes = array();
+				if ( '' !== $page['error'] ) {
+					$notes[] = $page['error'];
+				} elseif ( $page['status'] >= 300 ) {
+					/* translators: %d HTTP status */
+					$notes[] = sprintf( __( 'HTTP %d', 'advercio-seo' ), $page['status'] );
+				} else {
+					foreach ( $page['duplicates'] as $tag => $n ) {
+						/* translators: 1: tag 2: count */
+						$notes[] = sprintf( __( '%1$s printed %2$d times', 'advercio-seo' ), $tag, $n );
+					}
+					if ( ! $page['ours'] && advercio_seo_output_active() ) {
+						$notes[] = __( 'Advercio SEO tags missing: the theme may not call wp_head(), or a cache served an old page.', 'advercio-seo' );
+					}
+				}
+				$ok = ! $notes;
+				echo '<tr><td><a href="' . esc_url( $page['url'] ) . '">' . esc_html( $page['url'] ) . '</a></td><td' . ( $ok ? '' : ' class="is-warning"' ) . '>' . esc_html( $ok ? __( 'One of each SEO tag. No conflicts found.', 'advercio-seo' ) : implode( '; ', $notes ) ) . '</td></tr>';
+			}
+			echo '</tbody></table>';
+			/* translators: %s date */
+			echo '<p class="description">' . esc_html( sprintf( __( 'Checked %s by fetching these pages from the server. Duplicates usually come from tags hard-coded in the theme\'s header.php or from another plugin.', 'advercio-seo' ), wp_date( 'Y-m-d H:i', (int) $check['time'] ) ) ) . '</p>';
+		} else {
+			echo '<p>' . esc_html__( 'Check the homepage, the newest post and the newest page for SEO tags the theme prints as well (title, description, canonical, robots, Open Graph).', 'advercio-seo' ) . '</p>';
+		}
+		echo '<p>';
+		$this->post_button( 'theme_check', $check ? __( 'Check again', 'advercio-seo' ) : __( 'Check theme output', 'advercio-seo' ) );
+		echo '</p>';
+		Ui::card_end();
+	}
+
+	/**
+	 * Advercio products (and other plugins) that registered an integration.
+	 *
+	 * @return void
+	 */
+	private function products_card() {
+		$items = ThemeCompat::integrations();
+		Ui::card( __( 'Advercio products', 'advercio-seo' ) );
+		if ( $items ) {
+			echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Product', 'advercio-seo' ) . '</th><th scope="col">' . esc_html__( 'Version', 'advercio-seo' ) . '</th><th scope="col">' . esc_html__( 'Integration', 'advercio-seo' ) . '</th></tr></thead><tbody>';
+			foreach ( $items as $item ) {
+				$label = '' !== $item['url'] ? '<a href="' . esc_url( $item['url'] ) . '">' . esc_html( $item['label'] ) . '</a>' : esc_html( $item['label'] );
+				echo '<tr><td>' . $label . '</td><td>' . esc_html( $item['version'] ) . '</td><td>' . esc_html( $item['description'] ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $label is escaped above.
+			}
+			echo '</tbody></table>';
+		} else {
+			echo '<p>' . esc_html__( 'No Advercio product has registered an integration on this site. Advercio SEO works on its own; products such as the Advercio theme, Visual Builder, Story Studio or VSK News Core appear here once they register through the advercio_seo_integrations filter.', 'advercio-seo' ) . '</p>';
+		}
+		echo '<p class="description">' . esc_html__( 'Integration points: the advercio_seo_loaded action, advercio_seo_output_active(), advercio_seo_get_post_seo(), the post-seo REST route, add_theme_support( \'advercio-seo\' ) and the documented filters (docs/INTEGRATIONS.md).', 'advercio-seo' ) . '</p>';
+		Ui::card_end();
 	}
 
 	/**

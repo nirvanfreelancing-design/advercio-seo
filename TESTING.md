@@ -8,6 +8,7 @@
 | Unit tests | `vendor/bin/phpunit --testsuite unit` | No WordPress needed |
 | Integration tests | `ADVERCIO_WP_DIR=… vendor/bin/phpunit --testsuite integration` | Real WordPress on SQLite, MySQL or MariaDB |
 | Compatibility with real Yoast SEO / Rank Math | `bin/install-compat-plugins.sh <wp-dir> wordpress-seo` then `vendor/bin/phpunit -c phpunit-compat.xml.dist` | CI job `compat` (MySQL 8.0); tests skip when the plugin isn't active |
+| Theme matrix | `bin/install-compat-theme.sh <wp-dir> <theme-slug>` then `vendor/bin/phpunit -c phpunit-compat.xml.dist --filter ThemesTest` | CI job `themes`: Twenty Twenty-Five, Twenty Twenty-One, Astra, GeneratePress, Kadence, OceanWP, Hello Elementor, ColorMag, Newsup on the latest WordPress (SQLite). Renders whole pages with the theme's templates and checks there is exactly one title, description, canonical and JSON-LD block, with Advercio SEO's values, and no PHP notices from the plugin |
 | Package | `bin/build.sh` | Checks version consistency, lints the package, verifies the ZIP |
 
 ## Integration environment
@@ -31,7 +32,8 @@ Accessibility: run axe-core (WCAG 2 A/AA tags) with Playwright against every adm
 ## Not yet covered
 
 - Site Kit against a real Site Kit install connected to real Google accounts. The fake reproduces Site Kit 1.194.0's routes from its source, but has to be checked on a real site by the owner.
-- Theme compatibility against third-party themes. Real Yoast and Rank Math installs are covered by the `compat` CI job (migration and detection), not by local runs.
+- Third-party themes are covered by the `themes` CI job only (the session network can't download them); locally the bundled default themes can be checked. Real Yoast and Rank Math installs are covered by the `compat` CI job (migration and detection), not by local runs.
+- Advercio's own products (theme, Visual Builder, Story Studio, VSK News Core) aren't available to test against; their integration contract is tested with fakes in `tests/integration/ThemeCompatTest.php`.
 - The AI Assistant with a real API key.
 - Multisite is verified by a manual script (network activation creates tables on every site, sites created later get them on first load, uninstall removes data only on sites that opted in), not by an automated test.
 - Accessibility audit with assistive technology.

@@ -32,7 +32,7 @@ class Availability extends AbstractModule {
 
 	const ROBOTS_TYPES  = array( 'robots_unavailable', 'robots_blocks_all', 'robots_no_sitemap' );
 	const SITEMAP_TYPES = array( 'sitemap_unavailable', 'sitemap_invalid' );
-	const PAGE_TYPES    = array( 'page_unavailable', 'page_redirects', 'page_noindex', 'page_canonical_elsewhere', 'page_schema_errors', 'page_slow' );
+	const PAGE_TYPES    = array( 'page_unavailable', 'page_redirects', 'page_noindex', 'page_canonical_elsewhere', 'page_schema_errors', 'page_duplicate_tags', 'page_slow' );
 	const LOOPBACK      = 'monitor_loopback';
 
 	/**
@@ -445,6 +445,15 @@ class Availability extends AbstractModule {
 				}
 				if ( '' !== $canonical && self::normalize( $canonical ) !== self::normalize( $url ) ) {
 					$add( 'page_canonical_elsewhere', 'warning', sprintf( /* translators: %s URL */ __( 'Canonical points to another URL: %s', 'advercio-seo' ), $canonical ), __( 'Search engines will usually index the canonical URL instead. Clear the custom canonical unless this is intended.', 'advercio-seo' ) );
+				}
+				$dupes = Inspector::duplicates( $head );
+				unset( $dupes['JSON-LD'] ); // Covered by page_schema_errors (duplicate warning) and harmless when the graphs differ.
+				if ( $dupes ) {
+					$list = array();
+					foreach ( $dupes as $tag => $n ) {
+						$list[] = $tag . ' × ' . $n;
+					}
+					$add( 'page_duplicate_tags', 'warning', sprintf( /* translators: %s list of tags with counts */ __( 'Page prints some SEO tags more than once: %s.', 'advercio-seo' ), implode( ', ', $list ) ), __( 'Search engines may pick the wrong one. The theme probably hard-codes these tags in header.php, or another plugin prints them too. See Integrations → Theme compatibility.', 'advercio-seo' ) );
 				}
 				if ( $errors ) {
 					$add( 'page_schema_errors', 'warning', sprintf( /* translators: %d count */ _n( '%d structured data error on this page.', '%d structured data errors on this page.', $errors, 'advercio-seo' ), $errors ), __( 'Inspect the URL with the URL inspector above for details.', 'advercio-seo' ) );

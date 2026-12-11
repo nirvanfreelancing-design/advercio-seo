@@ -67,3 +67,33 @@ if ( ! function_exists( 'advercio_seo_breadcrumbs' ) ) {
 		return $html;
 	}
 }
+
+if ( ! function_exists( 'advercio_seo_output_active' ) ) {
+	/**
+	 * Whether Advercio SEO prints head tags, schema and sitemaps on this site (false while
+	 * another SEO plugin is active, unless output is forced). Themes and builders use this
+	 * to decide whether to leave SEO tags to Advercio SEO.
+	 *
+	 * @return bool
+	 */
+	function advercio_seo_output_active() {
+		return \Advercio\SEO\Core\Conflicts::should_output( advercio_seo()->settings() );
+	}
+}
+
+if ( ! function_exists( 'advercio_seo_get_post_seo' ) ) {
+	/**
+	 * Resolved SEO values for a post, as its own page prints them: custom values first,
+	 * then the configured templates and fallbacks. For builders and previews.
+	 *
+	 * @param int|\WP_Post|null $post Post (default: the current post).
+	 * @return array{title:string,description:string,canonical:string,robots:array{index:bool,follow:bool},image:array{url:string,width:int,height:int,alt:string}|null}|array{} Empty when the post does not exist.
+	 */
+	function advercio_seo_get_post_seo( $post = null ) {
+		$post = get_post( $post );
+		if ( ! $post instanceof \WP_Post ) {
+			return array();
+		}
+		return \Advercio\SEO\Frontend\Context::post_values( advercio_seo()->settings(), $post );
+	}
+}

@@ -33,6 +33,13 @@ class Context {
 	private static $instance = null;
 
 	/**
+	 * Post the values are resolved for, instead of the main query (see for_post()).
+	 *
+	 * @var \WP_Post|null
+	 */
+	private $forced = null;
+
+	/**
 	 * Per-request memo.
 	 *
 	 * @var array<string, mixed>
@@ -61,6 +68,71 @@ class Context {
 			add_action( 'wp', array( __CLASS__, 'flush' ), 0 );
 		}
 		return self::$instance;
+	}
+
+	/**
+	 * A context that resolves values for one post as if it were the queried singular page,
+	 * independent of the current request (integrations, builders, previews).
+	 *
+	 * @param Settings $settings Settings.
+	 * @param \WP_Post $post     Post.
+	 * @return Context
+	 */
+	public static function for_post( Settings $settings, \WP_Post $post ) {
+		$ctx         = new self( $settings );
+		$ctx->forced = $post;
+		return $ctx;
+	}
+
+	/**
+	 * Resolved SEO values for one post, as its singular page would print them.
+	 *
+	 * @param Settings $settings Settings.
+	 * @param \WP_Post $post     Post.
+	 * @return array{title:string,description:string,canonical:string,robots:array{index:bool,follow:bool},image:array{url:string,width:int,height:int,alt:string}|null}
+	 */
+	public static function post_values( Settings $settings, \WP_Post $post ) {
+		$ctx    = self::for_post( $settings, $post );
+		$robots = $ctx->robots();
+		return array(
+			'title'       => $ctx->title(),
+			'description' => $ctx->description(),
+			'canonical'   => $robots['index'] ? $ctx->canonical() : '',
+			'robots'      => $robots,
+			'image'       => $ctx->image(),
+		);
+	}
+
+	/**
+	 * Conditional tag for the main query, or its equivalent for a forced post.
+	 *
+	 * @param string $tag Conditional tag function, e.g. "is_singular".
+	 * @return bool
+	 */
+	private function is( $tag ) {
+		if ( null === $this->forced ) {
+			return (bool) call_user_func( $tag );
+		}
+		switch ( $tag ) {
+			case 'is_singular':
+				return true;
+			case 'is_front_page':
+				return 'page' === get_option( 'show_on_front' ) && (int) get_option( 'page_on_front' ) === (int) $this->forced->ID;
+			case 'is_attachment':
+				return 'attachment' === $this->forced->post_type;
+			default:
+				return false;
+		}
+	}
+
+	/**
+	 * Integer query var of the main query (0 for a forced post).
+	 *
+	 * @param string $key Query var.
+	 * @return int
+	 */
+	private function query_var( $key ) {
+		return null === $this->forced ? (int) get_query_var( $key ) : 0;
 	}
 
 	/**
@@ -103,11 +175,14 @@ class Context {
 	 * @return \WP_Post|null
 	 */
 	public function post() {
-		if ( is_singular() ) {
+		if ( null !== $this->forced ) {
+			return $this->forced;
+		}
+		if ( $this->is( 'is_singular' ) ) {
 			$post = get_queried_object();
 			return $post instanceof \WP_Post ? $post : null;
 		}
-		if ( is_home() && ! is_front_page() ) {
+		if ( $this->is( 'is_home' ) && ! $this->is( 'is_front_page' ) ) {
 			$page_id = (int) get_option( 'page_for_posts' );
 			$post    = $page_id ? get_post( $page_id ) : null;
 			return $post instanceof \WP_Post ? $post : null;
@@ -121,7 +196,10 @@ class Context {
 	 * @return \WP_Term|null
 	 */
 	public function term() {
-		if ( is_category() || is_tag() || is_tax() ) {
+		if ( null !== $this->forced ) {
+			return null;
+		}
+		if ( $this->is( 'is_category' ) || $this->is( 'is_tag' ) || $this->is( 'is_tax' ) ) {
 			$term = get_queried_object();
 			return $term instanceof \WP_Term ? $term : null;
 		}
@@ -139,7 +217,7 @@ class Context {
 			function () {
 				$post = $this->post();
 				$term = $this->term();
-				$page = max( 1, (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ) );
+				$page = max( 1, $this->query_var( 'paged' ), $this->query_var( 'page' ) );
 				return array(
 					'sep'      => (string) $this->settings->get( 'title_separator', '–' ),
 					'sitename' => wp_strip_all_tags( get_bloginfo( 'name' ) ),
@@ -165,7 +243,7 @@ class Context {
 			function () {
 				$vars  = $this->vars();
 				$title = '';
-				if ( is_front_page() && $this->settings->get( 'home_title' ) ) {
+				if ( $this->is( 'is_front_page' ) && $this->settings->get( 'home_title' ) ) {
 					$title = Template::render( (string) $this->settings->get( 'home_title' ), $vars );
 				} elseif ( $this->post() ) {
 					$custom = (string) Meta::post( $this->post()->ID, 'title' );
@@ -174,7 +252,7 @@ class Context {
 					$custom = (string) Meta::term( $this->term()->term_id, 'title' );
 					$title  = Template::render( '' !== $custom ? $custom : (string) $this->settings->get( 'title_format_archive' ), $vars );
 				}
-				if ( '' !== $title && '' !== $vars['page'] && ( is_paged() || (int) get_query_var( 'page' ) > 1 ) ) {
+				if ( '' !== $title && '' !== $vars['page'] && ( $this->is( 'is_paged' ) || $this->query_var( 'page' ) > 1 ) ) {
 					$title .= ' ' . $vars['sep'] . ' ' . $vars['page'];
 				}
 				/**
@@ -198,7 +276,7 @@ class Context {
 			function () {
 				$vars = $this->vars();
 				$desc = '';
-				if ( is_front_page() ) {
+				if ( $this->is( 'is_front_page' ) ) {
 					$desc = (string) $this->settings->get( 'home_description' );
 					if ( '' === $desc && $this->post() ) {
 						$desc = (string) Meta::post( $this->post()->ID, 'description' );
@@ -238,33 +316,33 @@ class Context {
 			'canonical',
 			function () {
 				$url = '';
-				if ( is_404() || is_search() ) {
+				if ( $this->is( 'is_404' ) || $this->is( 'is_search' ) ) {
 					$url = '';
-				} elseif ( $this->post() && is_singular() ) {
+				} elseif ( $this->post() && $this->is( 'is_singular' ) ) {
 					$custom = (string) Meta::post( $this->post()->ID, 'canonical' );
 					$url    = '' !== $custom ? $custom : (string) wp_get_canonical_url( $this->post() );
-				} elseif ( is_front_page() ) {
+				} elseif ( $this->is( 'is_front_page' ) ) {
 					$url = home_url( '/' );
-					$paged = (int) get_query_var( 'paged' );
+					$paged = $this->query_var( 'paged' );
 					if ( $paged > 1 ) {
 						$url = get_pagenum_link( $paged, false );
 					}
-				} elseif ( is_home() && $this->post() ) {
+				} elseif ( $this->is( 'is_home' ) && $this->post() ) {
 					$url   = (string) get_permalink( $this->post() );
-					$paged = (int) get_query_var( 'paged' );
+					$paged = $this->query_var( 'paged' );
 					if ( $paged > 1 ) {
 						$url = get_pagenum_link( $paged, false );
 					}
 				} elseif ( $this->term() ) {
 					$custom = (string) Meta::term( $this->term()->term_id, 'canonical' );
 					$url    = '' !== $custom ? $custom : (string) get_term_link( $this->term() );
-					$paged  = (int) get_query_var( 'paged' );
+					$paged  = $this->query_var( 'paged' );
 					if ( '' === $custom && $paged > 1 ) {
 						$url = get_pagenum_link( $paged, false );
 					}
-				} elseif ( is_post_type_archive() ) {
+				} elseif ( $this->is( 'is_post_type_archive' ) ) {
 					$url = (string) get_post_type_archive_link( (string) get_query_var( 'post_type' ) );
-				} elseif ( is_author() ) {
+				} elseif ( $this->is( 'is_author' ) ) {
 					$url = get_author_posts_url( (int) get_queried_object_id() );
 				}
 				if ( is_wp_error( $url ) ) {
@@ -293,23 +371,23 @@ class Context {
 				$follow = true;
 				$s      = $this->settings;
 
-				if ( is_search() && $s->get( 'noindex_search' ) ) {
+				if ( $this->is( 'is_search' ) && $s->get( 'noindex_search' ) ) {
 					$index = false;
-				} elseif ( is_author() && $s->get( 'noindex_author_archives' ) ) {
+				} elseif ( $this->is( 'is_author' ) && $s->get( 'noindex_author_archives' ) ) {
 					$index = false;
-				} elseif ( is_date() && $s->get( 'noindex_date_archives' ) ) {
+				} elseif ( $this->is( 'is_date' ) && $s->get( 'noindex_date_archives' ) ) {
 					$index = false;
-				} elseif ( is_attachment() && $s->get( 'noindex_attachments' ) ) {
+				} elseif ( $this->is( 'is_attachment' ) && $s->get( 'noindex_attachments' ) ) {
 					$index = false;
-				} elseif ( is_404() ) {
-					$index = false;
-				}
-
-				if ( is_paged() && $s->get( 'noindex_paginated' ) ) {
+				} elseif ( $this->is( 'is_404' ) ) {
 					$index = false;
 				}
 
-				if ( $this->post() && is_singular() ) {
+				if ( $this->is( 'is_paged' ) && $s->get( 'noindex_paginated' ) ) {
+					$index = false;
+				}
+
+				if ( $this->post() && $this->is( 'is_singular' ) ) {
 					$ri = (string) Meta::post( $this->post()->ID, 'robots_index' );
 					$rf = (string) Meta::post( $this->post()->ID, 'robots_follow' );
 					if ( 'noindex' === $ri ) {
