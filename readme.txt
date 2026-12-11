@@ -29,7 +29,7 @@ Advercio SEO never fabricates metrics. Every figure is labelled as measured, rul
 
 == Installation ==
 
-1. Upload the plugin ZIP in Plugins → Add New → Upload Plugin, then activate it.
+1. Upload the plugin ZIP in Plugins → Add New → Upload Plugin, then activate it. Later versions then show up in Dashboard → Updates like any other plugin, and you can turn on auto-updates on the Plugins screen.
 2. Open Advercio SEO → SEO Settings to set your title format and organization details.
 3. Coming from Yoast SEO or Rank Math? Go to Advercio SEO → Settings → Import, backup & migration, run a dry run, download a backup, then migrate. Deactivate the old plugin when you are happy with the result.
 
@@ -46,6 +46,8 @@ No. It only reads that data. Values already set in Advercio SEO are kept unless 
 Only when you turn it on. The broken-link checker is off by default; when enabled it sends HEAD/GET requests to the URLs linked from your published content. The URL inspector requests pages on your own site only. If you connect Google Search Console or GA4, the site talks to Google (oauth2.googleapis.com, www.googleapis.com, analyticsadmin.googleapis.com, analyticsdata.googleapis.com) with your own OAuth client to read that data; nothing is sent to Google about your visitors. No data is sent to Advercio.
 
 The optional AI Assistant is off by default. It only works after a site manager stores an API key and records consent on the AI Assistant screen. Then, when an editor clicks a "Suggest" button, the post title and up to 6,000 characters of its text are sent to the chosen provider (Anthropic, api.anthropic.com, by default) under that provider's terms and privacy policy (https://www.anthropic.com/legal/privacy). Nothing is sent automatically.
+
+Updates: like WordPress itself, the plugin checks for new versions when WordPress checks for plugin updates (about twice a day). It asks GitHub (api.github.com) for the latest Advercio SEO release and downloads the update ZIP from github.com. Only the plugin version and the standard request headers WordPress sends are included. Add `add_filter( 'advercio_seo_github_updates', '__return_false' );` to turn this off.
 
 = Is my data deleted when I uninstall? =
 
