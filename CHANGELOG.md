@@ -4,6 +4,15 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and [
 
 ## [Unreleased]
 
+### Added
+- **Theme compatibility** (Phase 9): Integrations → Theme compatibility shows the active theme, its `title-tag` support and whether it declares `advercio-seo` support, and **Check theme output** fetches the homepage, newest post and newest page and reports SEO tags printed more than once (title, description, canonical, meta robots, `og:title`) or Advercio SEO tags missing.
+- The availability monitor reports **Page prints some SEO tags more than once** (`page_duplicate_tags`) for the homepage and important URLs, and the URL inspector lists duplicated tags. Inline SVG `<title>` elements are no longer counted as document titles.
+- **Integration contract for Advercio products** (Phase 9): `advercio_seo_output_active()`, `advercio_seo_get_post_seo()` and REST `GET advercio-seo/v1/post-seo/{id}` (resolved title, description, canonical, robots and image of any post), `add_theme_support( 'advercio-seo', … )`, and the `advercio_seo_integrations` filter with an **Advercio products** card on the Integrations screen.
+- Theme matrix in CI (job `themes`, not a required check): whole pages rendered with Twenty Twenty-Five, Twenty Twenty-One, Astra, GeneratePress, Kadence, OceanWP, Hello Elementor, ColorMag and Newsup; `bin/install-compat-theme.sh`.
+
+### Changed
+- Integrations → Other services shows the real AI Assistant status instead of "Phase 5", and says keyword volumes need a licensed provider.
+
 ## [0.4.0] - 2026-12-10
 
 ### Added

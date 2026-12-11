@@ -178,6 +178,30 @@ jobs:
         env:
           ADVERCIO_WP_DIR: ${{ runner.temp }}/wp
 
+  themes:
+    name: Theme matrix (${{ matrix.theme }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        theme: ['twentytwentyfive', 'twentytwentyone', 'astra', 'generatepress', 'kadence', 'oceanwp', 'hello-elementor', 'colormag', 'newsup']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, intl, pdo_sqlite
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - name: Latest WordPress release
+        id: wp
+        run: echo "version=$(git ls-remote --tags --refs https://github.com/WordPress/WordPress.git | sed 's#.*/##' | grep -E '^[0-9]+\.[0-9]+(\.[0-9]+)?$' | sort -V | tail -1)" >> "$GITHUB_OUTPUT"
+      - run: bin/setup-wp-tests.sh "$RUNNER_TEMP/wp" "${{ steps.wp.outputs.version }}"
+      - run: bin/install-compat-theme.sh "$RUNNER_TEMP/wp" "${{ matrix.theme }}"
+      - run: vendor/bin/phpunit -c phpunit-compat.xml.dist --testsuite compat --filter ThemesTest
+        env:
+          ADVERCIO_WP_DIR: ${{ runner.temp }}/wp
+
   security:
     name: Security checks
     runs-on: ubuntu-latest
