@@ -11,6 +11,7 @@
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       advercio-seo
  * Domain Path:       /languages
+ * Update URI:        https://github.com/nirvanfreelancing-design/advercio-seo
  *
  * @package Advercio\SEO
  */
