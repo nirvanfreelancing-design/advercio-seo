@@ -135,6 +135,7 @@ final class Plugin {
 		$classes = array(
 			Core\Capabilities::class,
 			Core\Cron::class,
+			Core\Updater::class,
 			Meta\MetaRegistry::class,
 			Frontend\Head::class,
 			Frontend\Breadcrumbs::class,

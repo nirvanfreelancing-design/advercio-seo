@@ -4,7 +4,7 @@ Tags: seo, schema, news sitemap, redirects, hindi
 Requires at least: 6.2
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 0.5.0
+Stable tag: 0.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,7 +29,7 @@ Advercio SEO never fabricates metrics. Every figure is labelled as measured, rul
 
 == Installation ==
 
-1. Upload the plugin ZIP in Plugins → Add New → Upload Plugin, then activate it.
+1. Upload the plugin ZIP in Plugins → Add New → Upload Plugin, then activate it. Later versions then show up in Dashboard → Updates like any other plugin, and you can turn on auto-updates on the Plugins screen.
 2. Open Advercio SEO → SEO Settings to set your title format and organization details.
 3. Coming from Yoast SEO or Rank Math? Go to Advercio SEO → Settings → Import, backup & migration, run a dry run, download a backup, then migrate. Deactivate the old plugin when you are happy with the result.
 
@@ -47,6 +47,8 @@ Only when you turn it on. The broken-link checker is off by default; when enable
 
 The optional AI Assistant is off by default. It only works after a site manager stores an API key and records consent on the AI Assistant screen. Then, when an editor clicks a "Suggest" button, the post title and up to 6,000 characters of its text are sent to the chosen provider (Anthropic, api.anthropic.com, by default) under that provider's terms and privacy policy (https://www.anthropic.com/legal/privacy). Nothing is sent automatically.
 
+Updates: like WordPress itself, the plugin checks for new versions when WordPress checks for plugin updates (about twice a day). It asks GitHub (api.github.com) for the latest Advercio SEO release and downloads the update ZIP from github.com. Only the plugin version and the standard request headers WordPress sends are included. Add `add_filter( 'advercio_seo_github_updates', '__return_false' );` to turn this off.
+
 = Is my data deleted when I uninstall? =
 
 Only if you enable "Delete all Advercio SEO data when the plugin is uninstalled" in Settings. On multisite this choice is per site.
@@ -56,6 +58,9 @@ Only if you enable "Delete all Advercio SEO data when the plugin is uninstalled"
 Advercio SEO stores 404 request data (URL, referrer, user agent; no IP addresses) for the retention period you choose, and an activity log of administrative actions with secrets redacted. It sets no cookies on the frontend. When Search Console or GA4 is connected it stores Google's aggregated figures (Search Console pages, queries, clicks, impressions, positions; GA4 organic-search sessions, engagement and key events per landing page) for up to 490 days, and encrypted Google authorizations that you can revoke by disconnecting. No visitor-level data is stored. If the AI Assistant is set up, its API key is stored encrypted, and only request counts and token totals are kept (never the content sent). Author profile fields (job title, profile links, areas of expertise) are stored as user meta and published in the author's structured data.
 
 == Changelog ==
+
+= 0.5.1 =
+* WordPress now finds new Advercio SEO versions: updates come from the plugin's GitHub releases, so Dashboard → Updates and auto-updates work. Install 0.5.1 by hand once; later versions update through WordPress.
 
 = 0.5.0 =
 * Theme compatibility: Integrations shows whether the theme lets Advercio SEO set titles and checks live pages for SEO tags printed twice; the hourly monitor reports duplicates too.
