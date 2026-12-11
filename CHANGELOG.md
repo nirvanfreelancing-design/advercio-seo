@@ -4,6 +4,8 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and [
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-11
+
 ### Added
 - **Theme compatibility** (Phase 9): Integrations → Theme compatibility shows the active theme, its `title-tag` support and whether it declares `advercio-seo` support, and **Check theme output** fetches the homepage, newest post and newest page and reports SEO tags printed more than once (title, description, canonical, meta robots, `og:title`) or Advercio SEO tags missing.
 - The availability monitor reports **Page prints some SEO tags more than once** (`page_duplicate_tags`) for the homepage and important URLs, and the URL inspector lists duplicated tags. Inline SVG `<title>` elements are no longer counted as document titles.
