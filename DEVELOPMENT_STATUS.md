@@ -1,23 +1,23 @@
 # Development Status
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-11_
 
 | Item | Value |
 |---|---|
-| Current version | `0.4.0`, prepared on `develop`, not released yet (plugin header, `ADVERCIO_SEO_VERSION`, readme Stable tag, CHANGELOG) |
-| DB version | `7` (links `target_id`, `tasks` table); `6` in v0.3.0, `5` in v0.2.0 |
+| Current version | `0.5.0`, prepared on `develop`, not released yet (plugin header, `ADVERCIO_SEO_VERSION`, readme Stable tag, CHANGELOG, POT) |
+| DB version | `7` (unchanged in 0.5.0); `7` in v0.4.0 (links `target_id`, `tasks` table); `6` in v0.3.0, `5` in v0.2.0 |
 | Release process | Release PR `develop` → `main` (needs the required CI checks), then the Release workflow on `main`, both only with the owner's approval |
-| Current branch | `develop` (phases 4, 5, 8 and hardening merged in #12; 0.4.0 release prep in a PR into `develop`) |
+| Current branch | `develop` (Phase 9 merged in #16; 0.5.0 release prep in its own PR) |
 | Latest feature commit | see `git log` (migration, bulk editor, link checker, release hardening) |
-| Current phase | Phases 1–4, 6, 7 and 8 ✅. Phase 5 done except licensed keyword data; 9 and 10 done except items that need outside people (see DEVELOPMENT_PLAN.md). |
-| Latest release | **v0.3.0**, published 2026-12-10 from `main` at `6aac12e` by the Release workflow. Earlier: **v0.2.0** at `d4a938c`, **v0.1.0** at `6e2fea2`. The assets of all three (`advercio-seo.zip`, `advercio-seo.zip.sha256`) were downloaded and checked: checksums match, versions match, no development files. |
+| Current phase | Phases 1–4 and 6–9 ✅ (Phase 9's Advercio integration contract is untested against the real Advercio products). Phase 5 done except licensed keyword data; 10 done except items that need outside people (see DEVELOPMENT_PLAN.md). |
+| Latest release | **v0.4.0**, published 2026-12-10 14:32 UTC from `main` at `a74e95b` by the Release workflow (run 48568875574), after release PR #14. Earlier: **v0.3.0** at `6aac12e`, **v0.2.0** at `d4a938c`, **v0.1.0** at `6e2fea2`. The assets of all four (`advercio-seo.zip`, `advercio-seo.zip.sha256`) were downloaded and checked: checksums match, versions match, no development files. v0.4.0 ZIP SHA-256 starts `b281d1a3d26df61d`. |
 
 ## GitHub repository status
 
 - Remote: `https://github.com/nirvanfreelancing-design/advercio-seo`.
 - Branches: `main` (default branch) and `develop`. Feature work arrives in `develop` through pull requests from `claude/*` branches.
 - `main` is protected by the "Protect main" ruleset: no deletion or force-push, changes only through pull requests, and seven required CI checks (unit tests on PHP 7.4 and 8.3, standards and static analysis, SQLite and MySQL integration, security checks, package).
-- Tags and GitHub releases: `v0.1.0` (`6e2fea2`), `v0.2.0` (`d4a938c`), `v0.3.0` (`6aac12e`).
+- Tags and GitHub releases: `v0.1.0` (`6e2fea2`), `v0.2.0` (`d4a938c`), `v0.3.0` (`6aac12e`), `v0.4.0` (`a74e95b`).
 - Dependabot PRs #1–#5 are merged or closed; their updates are in `develop`.
 - **Still the owner's to decide in GitHub settings:** required reviewers on the `production` environment (this session can't read environment settings) and whether the repository should be private (it is public).
 - Actions use version tags, not commit SHAs; Dependabot now proposes updates.
@@ -40,6 +40,7 @@ _Last updated: 2026-12-10_
 - Search Console and GA4 (unreleased): shared OAuth client, separate encrypted grants with PKCE, quota-aware sync, Search Performance dashboard (GA4 in its own section), Overview figures, editor Search tab.
 - Google data without Google Cloud setup (unreleased): the OAuth client ID/secret UI is removed. Live Search Console and GA4 data come through Google Site Kit (its own permission-checked REST routes, run as the signed-in user; Site Kit documents no data API for other plugins, so this is labelled and fails safe to "unavailable"). Separate status per service. CSV import of Search Console performance, GA4 landing-page and GA4 Organic Search reports with validation, preview, duplicate detection, replace and remove. The direct OAuth code stays behind `ADVERCIO_SEO_DIRECT_OAUTH` until an Advercio-managed app is production-ready.
 - Phases 4, 5 and 8 (unreleased): author profile fields; video sitemap and VideoObject; internal-link graph with orphans, opportunities and approved one-click insertion; content planner with tasks, calendar, recommendations and topic clusters; search intent, entities and key phrases; AI Assistant with consent, encrypted key and limits.
+- Phase 9 (unreleased): theme compatibility card and live duplicate-tag check, `page_duplicate_tags` monitoring, integration contract for Advercio products (`advercio_seo_output_active()`, `advercio_seo_get_post_seo()`, `post-seo` REST route, `advercio-seo` theme support, `advercio_seo_integrations`), theme matrix CI job.
 - MySQL 8.0 and MariaDB 10.6 CI jobs; multisite activation/uninstall verified; translation template; Dependabot for Actions and Composer; readme.txt with FAQ and privacy notes.
 
 ## Tests executed (Site Kit / CSV import round, Linux, PHP 8.3)
@@ -68,11 +69,23 @@ Bugs found in this round: the CSV number parser read `0.666` as a thousands-grou
 | 20,000 posts on SQLite | full link index 112 s (hourly job does 1,000 posts in under a second, 32 MB); internal-link reports 19–137 ms; clusters 203 ms; recommendations 61 ms; video sitemap 35 ms |
 | PHPStan, PHP 7.4 / WP 6.2, MySQL, MariaDB | ⏳ CI |
 
+## Tests executed (Phase 9 round, Linux, PHP 8.3)
+
+| Test | Result |
+|---|---|
+| PHPCS | ✅ 0 errors, 0 warnings |
+| PHPUnit unit suite | ✅ 108 tests |
+| PHPUnit integration suite (WordPress 6.7.1 + SQLite; theme support, live theme check with fake HTTP, integration registry, post SEO API and REST permissions, duplicate-tag monitoring) | ✅ 90 tests |
+| Theme matrix (`ThemesTest`, whole pages rendered in a separate process) with bundled Twenty Twenty-Five, -Four, -Three, Twenty Twenty-One, Twenty Twenty, Twenty Seventeen | ✅ 5 tests each |
+| CI (PR #16): PHPStan, PHP 7.4 / WP 6.2, MySQL 8.0, MariaDB 10.6, compat (Yoast, Rank Math), theme matrix with Astra 4.14.4, GeneratePress, Kadence, OceanWP, Hello Elementor, ColorMag, Newsup, Twenty Twenty-Five, Twenty Twenty-One on the latest WordPress | ✅ all green |
+
+Finding: Twenty Ten (not in the matrix) hard-codes its title through `wp_title()`, so Advercio titles can't apply; the Theme compatibility card now says so for such themes.
+
 ## Known issues / limitations
 
 - Migration is tested with seeded Yoast/Rank Math meta, options and tables in their documented formats, not with the real plugins installed. Yoast Premium redirects are read from `wpseo-premium-redirects-base`; Rank Math redirects from `{prefix}rank_math_redirections`.
 - Template variables without an Advercio equivalent (for example `%%primary_category%%`, custom fields) are removed during migration and counted in the preview.
-- Not yet tested: third-party theme matrix, real Yoast/Rank Math coexistence, very large sites (100k+ posts) for migration and link indexing speed.
+- Not yet tested: themes beyond the nine in the CI matrix, the real Advercio theme and products, very large sites (100k+ posts) for migration and link indexing speed.
 - The meta box is a classic meta box (works in the block editor); a native block-editor sidebar panel is a later enhancement.
 - Site Kit is tested against simulated Site Kit REST routes (shapes taken from Site Kit 1.194.0 source), not a real Site Kit install connected to Google. Those routes are internal to Site Kit and could change in a future Site Kit release; the plugin then shows "unavailable" and the CSV import still works.
 - Non-admin users who see Site Kit's shared dashboard get data but no property ID (Site Kit hides it from them).
@@ -87,4 +100,4 @@ See DEVELOPMENT_PLAN.md → "Next tasks".
 
 ## Exact next action
 
-Owner: review the 0.4.0 release-prep PR into `develop`, then approve the release (release PR `develop` → `main`, then the Release workflow with version `0.4.0`). Separately: add an AI API key on a test site, and test Site Kit on a real site.
+Owner: approve the 0.5.0 release (release PR `develop` → `main`, then the Release workflow with version `0.5.0`). Then install it on a staging site and check the upgrade from the version it ran before, and run **Integrations → Check theme output** with the site's real theme. Then add an AI API key on that site, test Site Kit connected to Search Console and GA4, and check the availability monitor (some hosts block loopback requests). After that, the items in DEVELOPMENT_PLAN.md → "Next tasks".

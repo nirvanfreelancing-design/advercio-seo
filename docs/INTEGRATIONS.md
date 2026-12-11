@@ -4,8 +4,42 @@ Advercio SEO has **no hard dependencies**. Integrations use only the hooks in [A
 
 ## Advercio products (theme, Visual Builder, Story Studio, VSK News Core)
 
-- Detect the plugin with `function_exists( 'advercio_seo' )` or the `advercio_seo_loaded` action.
-- Themes should print breadcrumbs with `advercio_seo_breadcrumbs()` and should not output their own `<meta name="description">`, canonical or JSON-LD while Advercio SEO is active (check `apply_filters( 'advercio_seo_frontend_output', true )`).
+Advercio SEO doesn't depend on any of these products, and they shouldn't depend on it. The contract below lets them work together when both are installed.
+
+- **Detect** the plugin with `function_exists( 'advercio_seo' )` or the `advercio_seo_loaded` action.
+- **Leave SEO tags to it.** While `advercio_seo_output_active()` returns `true`, a theme or builder should not print its own `<title>`, `<meta name="description">`, canonical, Open Graph or JSON-LD. Themes must use `add_theme_support( 'title-tag' )` rather than a hard-coded `<title>`.
+- **Declare theme support** so the Integrations screen can say so:
+
+```php
+add_theme_support( 'advercio-seo', array(
+	'breadcrumbs' => true, // the theme calls advercio_seo_breadcrumbs() itself
+	'schema'      => true, // the theme prints no JSON-LD or microdata of its own
+) );
+```
+
+- **Breadcrumbs:** `advercio_seo_breadcrumbs()` (template tag) or the `[advercio_breadcrumbs]` shortcode.
+- **Read the SEO values of a post** (for builder previews, story editors and so on): `advercio_seo_get_post_seo( $post )` in PHP, or `GET /wp-json/advercio-seo/v1/post-seo/{id}` (needs `advercio_seo_edit_meta` and permission to edit the post). Both return the values the post's own page prints: `title`, `description`, `canonical` (empty for noindex posts), `robots` (`index`, `follow`) and `image`. The REST route adds `post_id` and `output_active`.
+- **Announce the integration** so site owners can see it under **Integrations → Advercio products**:
+
+```php
+add_filter( 'advercio_seo_integrations', function ( $items ) {
+	$items['story-studio'] = array(
+		'label'       => 'Story Studio',
+		'version'     => STORY_STUDIO_VERSION,
+		'description' => 'Web story schema and sitemap entries',
+		'url'         => admin_url( 'admin.php?page=story-studio' ), // optional, links inside this admin only
+	);
+	return $items;
+} );
+```
+
+## Theme compatibility
+
+**Integrations → Theme compatibility** shows the active theme, whether it lets plugins set the title (`title-tag` support) and whether it declares `advercio-seo` support. **Check theme output** fetches the homepage, the newest post and the newest page from the server and reports any SEO tag printed more than once (title, description, canonical, meta robots, `og:title`) and pages where Advercio SEO's tags are missing (the theme doesn't call `wp_head()`, or a cache served an old page). The result is kept until the theme or its version changes. Inline SVG `<title>` elements are ignored.
+
+The availability monitor (Technical SEO) checks the same duplicates on the homepage and important URLs every hour and opens a **Page prints some SEO tags more than once** issue, which resolves itself when the theme is fixed. The URL inspector lists duplicates for any page.
+
+Tested themes (CI job `themes`, latest versions from wordpress.org, latest WordPress): Twenty Twenty-Five, Twenty Twenty-One, Astra, GeneratePress, Kadence, OceanWP, Hello Elementor, ColorMag and Newsup.
 - Custom content types (for example, web stories) can add schema pieces:
 
 ```php
@@ -19,7 +53,7 @@ add_filter( 'advercio_seo_schema_pieces', function ( $pieces ) {
 
 ## Other SEO plugins
 
-When Yoast SEO, Rank Math, AIOSEO, SEOPress, The SEO Framework, Slim SEO or Squirrly is active, the Advercio SEO head tags, schema and sitemaps pause automatically. Redirects, 404 monitoring, audits and admin tools keep running. After migrating, deactivate the other plugin (or enable **Settings → Compatibility → Force output**). Migration tooling is Phase 9.
+When Yoast SEO, Rank Math, AIOSEO, SEOPress, The SEO Framework, Slim SEO or Squirrly is active, the Advercio SEO head tags, schema and sitemaps pause automatically. Redirects, 404 monitoring, audits and admin tools keep running. After migrating, deactivate the other plugin (or enable **Settings → Compatibility → Force output**). To move existing data across, use **Tools → Migration** (or `wp advercio-seo migrate`).
 
 ## Google Search Console and Google Analytics 4
 

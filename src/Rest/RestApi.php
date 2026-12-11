@@ -115,6 +115,18 @@ class RestApi extends AbstractModule {
 
 		register_rest_route(
 			self::NS,
+			'/post-seo/(?P<id>\d+)',
+			array(
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => array( $this, 'post_seo' ),
+				'permission_callback' => static function ( \WP_REST_Request $r ) {
+					return current_user_can( Capabilities::EDIT_META ) && current_user_can( 'edit_post', (int) $r['id'] );
+				},
+			)
+		);
+
+		register_rest_route(
+			self::NS,
 			'/issues',
 			array(
 				'methods'             => \WP_REST_Server::READABLE,
@@ -252,6 +264,26 @@ class RestApi extends AbstractModule {
 			return new \WP_Error( 'not_found', __( 'Post not found or not published.', 'advercio-seo' ), array( 'status' => 404 ) );
 		}
 		return rest_ensure_response( array( 'html' => SearchPanel::render( $post ) ) );
+	}
+
+	/**
+	 * Resolved SEO values of one post (title, description, canonical, robots, image) for
+	 * builders and previews. Drafts resolve too, with the URL they will have.
+	 *
+	 * @param \WP_REST_Request $r Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function post_seo( \WP_REST_Request $r ) {
+		$post = get_post( (int) $r['id'] );
+		if ( ! $post ) {
+			return new \WP_Error( 'not_found', __( 'Post not found.', 'advercio-seo' ), array( 'status' => 404 ) );
+		}
+		return rest_ensure_response(
+			array(
+				'post_id'       => (int) $post->ID,
+				'output_active' => advercio_seo_output_active(),
+			) + advercio_seo_get_post_seo( $post )
+		);
 	}
 
 	/**

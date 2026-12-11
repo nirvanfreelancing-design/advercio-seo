@@ -82,6 +82,28 @@ class SchemaAndSitemapTest extends TestCase {
 		$this->assertSame( array(), $r['schema_issues'] );
 	}
 
+	public function test_inspector_counts_duplicate_head_tags_but_not_svg_titles() {
+		$html = '<html><head><title>Ours</title><title>Theme</title><meta name="description" content="A"><meta name="description" content="B"><link rel="canonical" href="https://ex.com/a"><meta property="og:title" content="1"><meta property="og:title" content="2"><!-- Advercio SEO 0.5.0 --></head><body><svg><title>Icon</title></svg></body></html>';
+		$r    = Inspector::parse( $html );
+		$this->assertSame( 'Ours', $r['title'] );
+		$this->assertSame( 2, $r['title_count'] );
+		$this->assertSame( '1', $r['og']['og:title'], 'First og:title is kept.' );
+		$this->assertTrue( $r['advercio'] );
+		$this->assertSame(
+			array(
+				'<title>'          => 2,
+				'meta description' => 2,
+				'og:title'         => 2,
+			),
+			Inspector::duplicates( $r )
+		);
+
+		$clean = Inspector::parse( '<html><head><title>One</title></head><body><svg><title>Icon</title></svg></body></html>' );
+		$this->assertSame( 1, $clean['title_count'] );
+		$this->assertFalse( $clean['advercio'] );
+		$this->assertSame( array(), Inspector::duplicates( $clean ) );
+	}
+
 	public function test_editorial_checklist_marks_basis() {
 		$items = EditorialChecklist::evaluate(
 			array(
